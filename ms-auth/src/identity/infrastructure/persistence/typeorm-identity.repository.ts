@@ -12,11 +12,11 @@ import type {
   RegistrationResponse,
   ReviewDecision,
 } from '../../application/identity.repository.js';
-import { AppUser } from '../../entities/app-user.entity.js';
+import { AppUser } from '../../entities/user/app-user.entity.js';
 import { BusinessAccount } from '../../entities/business-account.entity.js';
-import { Person } from '../../entities/person.entity.js';
-import { Role } from '../../entities/role.entity.js';
-import { UserRole } from '../../entities/user-role.entity.js';
+import { Person } from '../../entities/person/person.entity.js';
+import { Role } from '../../entities/role/role.entity.js';
+import { UserRole } from '../../entities/role/user-role.entity.js';
 
 @Injectable()
 export class TypeOrmIdentityRepository implements IdentityRepository {

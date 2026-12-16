@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TypeOrmIdentityRepository } from './infrastructure/persistence/typeorm-identity.repository.js';
 import { BusinessAccount } from './entities/business-account.entity.js';
-import { Role } from './entities/role.entity.js';
+import { Role } from './entities/role/role.entity.js';
 
 describe('TypeOrmIdentityRepository business profile ownership', () => {
   const userId = 'd86f207f-7a60-4c41-95ac-b3eea68f4a82';
