@@ -8,7 +8,7 @@ import { CatalogApiService } from '../data-access/catalog-api.service';
 import { CatalogPricingFacade } from '../data-access/catalog-pricing.facade';
 import { Presentation, Product } from '../models/catalog.models';
 import { productImagePath } from '../domain/product-media';
-import { getAllowedPresentations, selectPresentation } from '../domain/presentation-rules';
+import { getAllowedPresentations, presentationLabel, selectPresentation } from '../domain/presentation-rules';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 
 const UUID_PATTERN = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
@@ -41,8 +41,9 @@ export class ProductDetailPage implements OnInit {
     const product = this.product();
     return product ? productImagePath(product, this.selectedPresentation()) : '';
   });
-  protected readonly isApprovedBusiness = () => this.auth.isApprovedBusiness();
+  protected readonly presentationLabel = presentationLabel;
   private readonly quoteSync = effect(() => {
+    this.auth.user();
     const presentation = this.selectedPresentation();
     if (presentation) this.pricing.load([presentation.id]);
   });
@@ -54,11 +55,8 @@ export class ProductDetailPage implements OnInit {
     });
   }
 
-  protected selectPresentation(value: string): void {
-    if (
-      (value === 'UNIDAD' || value === 'CAJA') &&
-      this.allowedPresentations().some((presentation) => presentation.tipo === value)
-    ) {
+  protected selectPresentation(value: Presentation['tipo']): void {
+    if (this.allowedPresentations().some((presentation) => presentation.tipo === value)) {
       this.selectedType.set(value);
     }
   }
