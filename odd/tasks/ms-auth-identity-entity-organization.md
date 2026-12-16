@@ -51,4 +51,5 @@ Ruta: delegated direct. Evidencia del disparador: la reorganización afecta enti
 - Verificación: `pnpm --dir ms-auth build` — aprobado.
 - Suite amplia con `pnpm --dir ms-auth test`: 49 pruebas aprobadas y 10 omitidas; dos suites no iniciaron porque no estaba configurado `AUTH_SESSION_SECRET` (fallo ambiental, no relacionado con el cambio).
 - Reorganización aplicada: `Person` en `entities/person/`, `AppUser` en `entities/user/`, `Role` y `UserRole` en `entities/role/`; se conservaron mappings y lógica.
-- Siguiente paso: crear y registrar el commit de trabajo; reintentar el espejo Engram cuando esté disponible.
+- Commit de trabajo: `3a69331` (`refactor(ms-auth): group identity entities by concept`).
+- Siguiente paso: sincronizar el espejo Engram cuando el directorio de memoria permita escritura; la implementación está cerrada localmente.
