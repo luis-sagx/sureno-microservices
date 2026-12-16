@@ -119,6 +119,7 @@ export class CatalogService {
       nombre: product.nombre,
       descripcion: product.descripcion,
       volumen_ml: product.volumen_ml,
+      grado_alcohol: product.grado_alcohol,
       disponible: product.disponible,
       activo: product.activo,
       presentaciones: product.presentaciones

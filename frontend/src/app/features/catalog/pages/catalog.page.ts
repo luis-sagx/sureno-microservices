@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, PLATFORM_ID, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, PLATFORM_ID, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
@@ -7,7 +7,7 @@ import { CatalogFacade } from '../data-access/catalog.facade';
 import { CatalogPricingFacade } from '../data-access/catalog-pricing.facade';
 import { Category, Product, Presentation } from '../models/catalog.models';
 import { productImagePath } from '../domain/product-media';
-import { getAllowedPresentations, selectPresentation } from '../domain/presentation-rules';
+import { getAllowedPresentations, presentationLabel } from '../domain/presentation-rules';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 
 @Component({
@@ -30,13 +30,13 @@ export class CatalogPage implements OnInit {
   protected readonly hasLoaded = this.catalog.hasLoaded;
   protected query = '';
   protected categoryId = '';
-  protected readonly selectedTypes = signal<Record<string, 'UNIDAD' | 'CAJA'>>({});
+  protected readonly presentationLabel = presentationLabel;
   private readonly quoteSync = effect(() => {
     const products = this.products();
     this.auth.user();
-    const presentationIds = products
-      .map((product) => this.selectedPresentation(product)?.id)
-      .filter((id): id is string => !!id);
+    const presentationIds = products.flatMap((product) =>
+      this.allowedPresentations(product).map((presentation) => presentation.id),
+    );
     if (presentationIds.length > 0) this.pricing.load(presentationIds);
   });
 
@@ -66,39 +66,20 @@ export class CatalogPage implements OnInit {
     return getAllowedPresentations(product.presentaciones, this.auth.isApprovedBusiness());
   }
 
-  protected selectedPresentation(product: Product): Presentation | undefined {
-    const allowed = this.allowedPresentations(product);
-    const selected = this.selectedTypes()[product.id];
-    const defaultType = this.auth.isApprovedBusiness() ? 'CAJA' : 'UNIDAD';
-    return selectPresentation(allowed, selected, defaultType);
-  }
-
-  protected selectPresentation(product: Product, type: 'UNIDAD' | 'CAJA') {
-    if (!this.allowedPresentations(product).some((presentation) => presentation.tipo === type)) return;
-    this.selectedTypes.update((selected) => ({ ...selected, [product.id]: type }));
-  }
-
   protected productImage(product: Product) {
-    return productImagePath(product, this.selectedPresentation(product));
+    return productImagePath(product, this.allowedPresentations(product)[0]);
   }
 
-  protected quoteFor(product: Product) {
-    const presentation = this.selectedPresentation(product);
-    const quote = this.pricing.quoteFor(presentation?.id);
-    if (!quote) return undefined;
-    const expectedSegment = this.auth.isApprovedBusiness() ? 'B2B' : 'B2C';
-    return quote.segmento === expectedSegment ? quote : undefined;
+  protected quoteFor(presentation: Presentation) {
+    return this.pricing.quoteFor(presentation.id);
   }
 
-  protected quoteProfileMismatch(product: Product): boolean {
-    const presentation = this.selectedPresentation(product);
-    const quote = this.pricing.quoteFor(presentation?.id);
-    if (!quote) return false;
-    return quote.segmento !== (this.auth.isApprovedBusiness() ? 'B2B' : 'B2C');
+  protected quoteStatus(presentation: Presentation) {
+    return this.pricing.statusFor(presentation.id);
   }
 
-  protected quoteStatus(product: Product) {
-    return this.pricing.statusFor(this.selectedPresentation(product)?.id);
+  protected get expectedQuoteSegment() {
+    return this.isApprovedBusiness ? 'B2B' : 'B2C';
   }
 
   protected formatPrice(amount: string): string {

@@ -8,6 +8,7 @@ import { Product } from './catalog/entities/product.entity.js';
 import { Presentation } from './catalog/entities/presentation.entity.js';
 import { AvailabilityChange } from './catalog/entities/availability-change.entity.js';
 import { CreateCatalogAndSeedReferenceProducts1700000000000 } from './catalog/migrations/1700000000000-CreateCatalogAndSeedReferenceProducts.js';
+import { AddProductAlcoholDegree2026121600000 } from './catalog/migrations/2026121600000-AddProductAlcoholDegree.js';
 
 @Module({
   imports: [
@@ -19,7 +20,10 @@ import { CreateCatalogAndSeedReferenceProducts1700000000000 } from './catalog/mi
       password: process.env.CATALOG_DB_PASSWORD,
       database: process.env.CATALOG_DB_NAME ?? 'catalog_db',
       entities: [Category, Product, Presentation, AvailabilityChange],
-      migrations: [CreateCatalogAndSeedReferenceProducts1700000000000],
+      migrations: [
+        CreateCatalogAndSeedReferenceProducts1700000000000,
+        AddProductAlcoholDegree2026121600000,
+      ],
       migrationsRun: true,
       synchronize: false,
     }),

@@ -88,6 +88,7 @@ describe('CatalogService application boundary', () => {
       nombre: 'Ron Sureño',
       descripcion: null,
       volumen_ml: 700,
+      grado_alcohol: 30,
       disponible: true,
       activo: true,
       presentaciones: [],
@@ -108,6 +109,7 @@ describe('CatalogService application boundary', () => {
         nombre: ' Ron Sureño ',
         descripcion: '',
         volumen_ml: 700,
+        grado_alcohol: 30,
         presentaciones: [{ tipo: 'UNIDAD', unidades_por_presentacion: 1 }],
       });
     } catch {
@@ -120,6 +122,7 @@ describe('CatalogService application boundary', () => {
         nombre: 'Ron Sureño',
         descripcion: null,
         volumen_ml: 700,
+        grado_alcohol: 30,
         disponible: true,
         activo: true,
       },
@@ -132,10 +135,29 @@ describe('CatalogService application boundary', () => {
       nombre: product.nombre,
       descripcion: product.descripcion,
       volumen_ml: product.volumen_ml,
+      grado_alcohol: product.grado_alcohol,
       disponible: product.disponible,
       activo: product.activo,
       presentaciones: [],
     });
+  });
+
+  it('rejects alcohol degrees outside the 0 to 100 percent range', async () => {
+    const catalog = new CatalogService({} as never);
+    let caught: unknown;
+
+    try {
+      await catalog.createProduct({
+        category_id: '0d0a8c5a-1b7a-4b83-bba0-ef14df1a6a63',
+        nombre: 'Ron Sureño',
+        grado_alcohol: 101,
+        presentaciones: [{ tipo: 'UNIDAD', unidades_por_presentacion: 1 }],
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toMatchObject({ name: 'CatalogError', code: 'bad_request' });
   });
 
   it('delegates availability changes with the authenticated actor', async () => {

@@ -23,6 +23,9 @@ export class Product {
   @Column({ type: 'integer', nullable: true, name: 'volumen_ml' })
   volumen_ml!: number | null;
 
+  @Column({ type: 'real', nullable: true, name: 'grado_alcohol' })
+  grado_alcohol!: number | null;
+
   @Column({ type: 'boolean', default: true })
   disponible!: boolean;
 

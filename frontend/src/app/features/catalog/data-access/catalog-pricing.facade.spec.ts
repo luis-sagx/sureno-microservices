@@ -26,6 +26,27 @@ describe('CatalogPricingFacade', () => {
     expect(facade.statusFor('case-id')).toEqual({ loading: false, error: '' });
   });
 
+  it('loads up to 100 presentations per request and keeps successful batches independent', () => {
+    const firstBatch = new Subject<PriceQuote[]>();
+    const secondBatch = new Subject<PriceQuote[]>();
+    const api = { quotes: vi.fn().mockReturnValueOnce(firstBatch).mockReturnValueOnce(secondBatch) };
+    TestBed.configureTestingModule({ providers: [CatalogPricingFacade, { provide: PricingApiService, useValue: api }] });
+    const facade = TestBed.inject(CatalogPricingFacade);
+    const firstIds = Array.from({ length: 100 }, (_, index) => `case-${index}`);
+
+    facade.load([...firstIds, 'unit-id', 'unit-id']);
+
+    expect(api.quotes.mock.calls).toEqual([[firstIds], [['unit-id']]]);
+    firstBatch.error(new Error('pricing offline'));
+    expect(facade.statusFor('case-0').error).toContain('No pudimos consultar');
+    expect(facade.statusFor('unit-id').loading).toBe(true);
+
+    secondBatch.next([unitQuote]);
+    expect(facade.quoteFor('unit-id')).toEqual(unitQuote);
+    expect(facade.statusFor('unit-id')).toEqual({ loading: false, error: '' });
+    expect(facade.statusFor('case-99').error).toContain('No pudimos consultar');
+  });
+
   it('reports a quote request failure for every requested presentation', () => {
     const response = new Subject<PriceQuote[]>();
     TestBed.configureTestingModule({ providers: [CatalogPricingFacade, { provide: PricingApiService, useValue: { quotes: () => response.asObservable() } }] });

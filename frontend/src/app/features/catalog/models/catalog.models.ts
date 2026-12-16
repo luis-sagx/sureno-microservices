@@ -19,6 +19,7 @@ export interface Product {
   nombre: string;
   descripcion: string | null;
   volumen_ml: number | null;
+  grado_alcohol?: number | null;
   disponible: boolean;
   activo: boolean;
   presentaciones: Presentation[];

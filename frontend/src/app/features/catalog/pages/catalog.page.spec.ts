@@ -89,6 +89,22 @@ describe('CatalogPage', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it('places the catalog title, labeled filters and results in one section', () => {
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const heading = page.querySelector('h1');
+    const catalog = heading?.closest('section');
+    const categoryLabel = catalog?.querySelector<HTMLLabelElement>('label[for="category-filter"]');
+
+    expect(heading?.textContent?.trim()).toBe('Catálogo');
+    expect(page.textContent).not.toContain('La colección');
+    expect(catalog?.querySelector('#catalog-search')?.id).toBe('catalog-search');
+    expect(categoryLabel?.textContent?.trim()).toBe('Categoría');
+    expect(categoryLabel?.control?.id).toBe('category-filter');
+    expect(catalog?.querySelector('.result-count')?.textContent?.trim()).toBe('11 productos');
+  });
+
   it('maps each of the eleven reference products to its local image asset', () => {
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
@@ -100,6 +116,19 @@ describe('CatalogPage', () => {
       const src = `/img-minorista/${imageByName[productName]}.webp`;
       expect(image.getAttribute('src')).toBe(src);
     }
+  });
+
+  it('keeps the product volume aligned beside its name and gives the image breathing room', () => {
+    const fixture = TestBed.createComponent(CatalogPage);
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.product-card')!;
+    const volume = card.querySelector<HTMLElement>('.product-heading .product-volume')!;
+    const prices = card.querySelector<HTMLElement>('.product-prices')!;
+
+    expect(volume.textContent?.trim()).toBe('750 ml');
+    expect(volume.classList.contains('product-volume-badge')).toBe(true);
+    expect(prices.classList.contains('product-prices-no-divider')).toBe(true);
+    expect(card.querySelector('.product-image-wrap img')?.classList.contains('p-5')).toBe(true);
   });
 
   it('links every product card to its UUID detail route', () => {
@@ -142,10 +171,12 @@ describe('CatalogPage', () => {
     approvedBusiness.mockReturnValue(true);
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
-    const options = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLSelectElement>('.presentation-row select')]
-      .map((select) => [...select.options].map((option) => option.value));
+    const card = (fixture.nativeElement as HTMLElement).querySelector('.product-card')!;
+    const labels = [...card.querySelectorAll('dt')].map((label) => label.textContent?.trim());
 
-    expect(options.every((values) => values.length === 1 && values[0] === 'CAJA')).toBe(true);
+    expect(labels).toEqual(['Caja de 12']);
+    expect(card.querySelector('select')).toBeNull();
+    expect(pricing.load).toHaveBeenLastCalledWith(products.map((product) => product.presentaciones[1].id));
     const images = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLImageElement>('.product-card img')];
     expect(images[0].getAttribute('src')).toBe('/img-mayoreo/caja-aguardiente-diamante.webp');
   });
@@ -158,12 +189,13 @@ describe('CatalogPage', () => {
     fixture.detectChanges();
     const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.product-card')!;
 
-    expect(card.textContent).toContain('No disponible');
+    expect(card.querySelector('.product-availability')).toBeNull();
     expect(card.textContent).toContain('No configurado');
     expect(card.querySelector('button, input[type="submit"]')).toBeNull();
   });
 
-  it('shows the quote for the selected presentation and refreshes it when selection changes', () => {
+  it('shows unit and case quotes together in that order, even when cases arrive first', () => {
+    products[0].presentaciones.reverse();
     quotes.update((current) => ({ ...current, 'unit-0': {
       presentation_id: 'unit-0', presentation_type: 'UNIDAD', segmento: 'B2C', base_amount: '5.00',
       promotion_id: null, promotion_name: null, discount_amount: '0.00', final_amount: '5.00', configured: true, currency: 'USD',
@@ -175,18 +207,20 @@ describe('CatalogPage', () => {
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
     const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.product-card')!;
-    expect(card.textContent).toContain('$5.00');
-
-    const select = card.querySelector<HTMLSelectElement>('.presentation-row select')!;
-    select.value = 'CAJA';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    expect(card.textContent).toContain('$45.00');
-    expect(card.textContent).toContain('Oferta caja');
+    const rows = [...card.querySelectorAll('dl > div')];
+    expect(rows.map((row) => row.querySelector('dt')?.textContent?.trim())).toEqual(['Unidad', 'Caja de 12']);
+    expect(rows[0].textContent).toContain('$5.00');
+    expect(rows[1].textContent).toContain('$45.00');
+    expect(rows[1].textContent).toContain('Oferta caja');
+    expect(card.querySelector('select')).toBeNull();
+    expect(pricing.load).toHaveBeenLastCalledWith(expect.arrayContaining(['unit-0', 'case-0']));
   });
 
-  it('shows loading and retryable error states for price quotes without hiding products', () => {
+  it('shows a quote error on its own row while keeping the other price available', () => {
+    quotes.set({ 'case-0': {
+      presentation_id: 'case-0', presentation_type: 'CAJA', segmento: 'B2C', base_amount: '50.00',
+      promotion_id: null, promotion_name: null, discount_amount: '0.00', final_amount: '50.00', configured: true, currency: 'USD',
+    } });
     statuses.update((current) => ({ ...current, 'unit-0': { loading: true, error: '' } }));
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
@@ -195,7 +229,9 @@ describe('CatalogPage', () => {
 
     statuses.update((current) => ({ ...current, 'unit-0': { loading: false, error: 'No pudimos consultar el precio. Intenta nuevamente.' } }));
     fixture.detectChanges();
-    expect(card.textContent).toContain('No pudimos consultar el precio');
+    const [unit, casePack] = [...card.querySelectorAll('dl > div')];
+    expect(unit.textContent).toContain('Precio no disponible');
+    expect(casePack.textContent).toContain('$50.00');
     expect(card.querySelector('.detail-link')).toBeTruthy();
   });
 
@@ -207,23 +243,21 @@ describe('CatalogPage', () => {
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
     const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.product-card')!;
-    const select = card.querySelector<HTMLSelectElement>('.presentation-row select')!;
-    select.value = 'CAJA';
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    expect(card.textContent).toContain('No configurado');
-    expect(card.textContent).not.toContain('$0.00');
+    const caseRow = card.querySelectorAll('dl > div')[1];
+    expect(caseRow.textContent).toContain('No configurado');
+    expect(caseRow.textContent).not.toContain('$0.00');
   });
 
   it('keeps cards concise and omits internal service readiness copy', () => {
+    products = [{ ...makeProduct('Caña Sureña', 0), grado_alcohol: 30 }];
     const fixture = TestBed.createComponent(CatalogPage);
     fixture.detectChanges();
     const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.product-card')!;
 
     expect(card.querySelector('.product-description')).toBeNull();
     expect(card.textContent).not.toContain('Los precios y pedidos estarán disponibles cuando MS04 y MS03 estén habilitados.');
-    expect(card.textContent).toContain('Disponibilidad por confirmar');
+    expect(card.querySelector('.product-availability')).toBeNull();
+    expect(card.textContent).not.toContain('30% alcohol');
     expect(card.textContent).toContain('No configurado');
   });
 
