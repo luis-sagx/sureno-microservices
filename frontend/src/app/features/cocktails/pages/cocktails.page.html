@@ -1,57 +1,71 @@
 <section class="mx-auto w-[calc(100%-2rem)] max-w-[1120px] py-[clamp(3rem,8vw,6rem)]">
   <h1 class="m-0 max-w-[760px] font-[family-name:var(--font-display)] text-[clamp(2.6rem,7vw,5.5rem)] leading-[0.95]">Cócteles para preparar</h1>
-  <p class="mt-5 max-w-[620px] text-[var(--muted)] leading-7">Elige un cóctel para ver los ingredientes y el paso a paso.</p>
+  <p class="mt-5 max-w-[620px] text-[var(--muted)] leading-7">Elige un cóctel para ver cómo se prepara.</p>
   @if (loading()) { <p class="mt-8 text-[var(--muted)]" role="status">Cargando recetas…</p> }
   @if (error()) { <p class="mt-8 border-l-2 border-[var(--error)] bg-[var(--surface)] p-4 text-[var(--error)]" role="alert">{{ error() }}</p> }
-  @if (!loading() && !error() && !recipes().length) {
-    <p class="mt-8 border border-dashed border-[var(--line-strong)] p-6 text-[var(--muted)]">Todavía no hay recetas publicadas.</p>
-  }
   <div class="mt-8 grid items-start gap-6 md:grid-cols-2">
-    @for (recipe of recipes(); track recipe.id) {
+    @for (card of cards(); track card.key) {
       <details class="group overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] open:border-[var(--gold)]">
-        <summary class="flex min-h-52 cursor-pointer list-none flex-col justify-end gap-4 bg-[radial-gradient(ellipse_at_top_right,#604024,#261b16_65%)] p-5 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--gold)] sm:flex-row sm:items-center sm:justify-between md:p-7 [&::-webkit-details-marker]:hidden">
-          <div class="min-w-0 flex-1">
-            <h2 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2rem,4vw,3rem)] leading-none">{{ recipe.name }}</h2>
-            @if (recipe.description) {
-              <p class="mt-3 mb-0 line-clamp-3 text-sm leading-6 text-[var(--muted)] group-open:line-clamp-none">{{ recipe.description }}</p>
-            }
-            <span class="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[var(--gold)]">
-              <span class="group-open:hidden">Ver receta</span>
-              <span class="hidden group-open:inline">Cerrar receta</span>
-              <span aria-hidden="true" class="size-2 rotate-45 border-r border-b group-open:rotate-[225deg]"></span>
-            </span>
-          </div>
-          @if (recipeImage(recipe); as image) {
-            <img [src]="image.src" [alt]="image.alt" width="112" height="152" loading="lazy"
-              class="order-first h-28 w-28 shrink-0 self-center object-contain drop-shadow-lg sm:order-last sm:h-38" />
+        <summary class="relative isolate flex min-h-52 cursor-pointer list-none flex-col justify-end bg-[radial-gradient(ellipse_at_top_right,#604024,#261b16_65%)] text-[#fff8eb] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#ffe1a4] [&::-webkit-details-marker]:hidden"
+          [class.min-h-80]="card.photo">
+          @if (card.photo) {
+            <img [src]="card.photo" alt="" width="900" height="1200" loading="lazy"
+              class="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover object-[center_67%]" />
           }
+          <div class="flex min-w-0 items-center gap-4 bg-[linear-gradient(180deg,#20150fb8,#20150ff2)] p-5 md:p-7">
+            <div class="min-w-0 flex-1">
+              <h2 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2rem,4vw,3rem)] leading-none">{{ card.name }}</h2>
+              @if (card.recipe?.description; as description) {
+                <p class="mt-3 mb-0 line-clamp-3 text-sm leading-6 text-[#f5e4d3] group-open:line-clamp-none">{{ description }}</p>
+              }
+              <span class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#ffe1a4]">
+                <span class="group-open:hidden">{{ card.recipe ? 'Ver receta' : 'Ver preparación' }}</span>
+                <span class="hidden group-open:inline">Cerrar detalles</span>
+                <span aria-hidden="true" class="size-2 rotate-45 border-r border-b group-open:rotate-[225deg]"></span>
+              </span>
+            </div>
+            @if (!card.photo && card.recipe; as recipe) {
+              @if (recipeImage(recipe); as image) {
+                <img [src]="image.src" [alt]="image.alt" width="112" height="152" loading="lazy"
+                  class="h-28 w-20 shrink-0 object-contain drop-shadow-lg sm:h-38 sm:w-28" />
+              }
+            }
+          </div>
         </summary>
         <div class="grid gap-6 border-t border-[var(--line)] p-5 md:p-7">
-          <div>
-            <h3 class="mt-0 mb-2 text-sm uppercase tracking-[0.12em]">Ingredientes</h3>
-            <ul class="m-0 grid gap-1 pl-5 text-sm leading-6 text-[var(--muted)]">
-              @for (ingredient of recipe.ingredients; track $index) { <li>{{ ingredient }}</li> }
-            </ul>
-          </div>
-          <div>
-            <h3 class="mt-0 mb-2 text-sm uppercase tracking-[0.12em]">Preparación</h3>
-            <ol class="m-0 grid gap-2 pl-5 text-sm leading-6 text-[var(--muted)]">
-              @for (step of recipe.preparation; track $index) { <li>{{ step }}</li> }
-            </ol>
-          </div>
-          @if (recipe.related_product_ids.length) {
+          @if (card.video) {
+            <a [href]="card.video" target="_blank" rel="noopener noreferrer"
+              class="w-fit rounded-md bg-[#352318] px-4 py-3 text-sm font-bold text-[#ffe1a4] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--paper)]">
+              Ver preparación en TikTok <span aria-hidden="true">↗</span>
+            </a>
+          }
+          @if (card.recipe; as recipe) {
             <div>
-              <h3 class="mt-0 mb-2 text-sm uppercase tracking-[0.12em]">Productos relacionados</h3>
-              <ul class="m-0 grid gap-2 pl-5 text-sm">
-                @for (productId of recipe.related_product_ids; track productId) {
-                  <li>
-                    @if (products()[productId]; as product) {
-                      <a [routerLink]="['/catalogo/producto', product.id]" class="text-[var(--gold)]">{{ product.nombre }}</a>
-                    } @else { <span class="text-[var(--muted)]">Producto no disponible</span> }
-                  </li>
-                }
+              <h3 class="mt-0 mb-2 text-sm uppercase tracking-[0.12em]">Ingredientes</h3>
+              <ul class="m-0 grid gap-1 pl-5 text-sm leading-6 text-[var(--muted)]">
+                @for (ingredient of recipe.ingredients; track $index) { <li>{{ ingredient }}</li> }
               </ul>
             </div>
+            <div>
+              <h3 class="mt-0 mb-2 text-sm uppercase tracking-[0.12em]">Preparación</h3>
+              <ol class="m-0 grid gap-2 pl-5 text-sm leading-6 text-[var(--muted)]">
+                @for (step of recipe.preparation; track $index) { <li>{{ step }}</li> }
+              </ol>
+            </div>
+            @if (recipe.related_product_ids.length) {
+              <div>
+                <h3 class="mt-0 mb-2 text-sm uppercase tracking-[0.12em]">Productos relacionados</h3>
+                <ul class="m-0 grid gap-2 pl-5 text-sm">
+                  @for (productId of recipe.related_product_ids; track productId) {
+                    <li>
+                      @if (products()[productId]; as product) {
+                        <a [routerLink]="['/catalogo/producto', product.id]" class="text-[var(--gold)]">{{ product.nombre }}</a>
+                      } @else { <span class="text-[var(--muted)]">Producto no disponible</span> }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
           }
         </div>
       </details>
