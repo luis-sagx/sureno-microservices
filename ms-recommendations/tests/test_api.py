@@ -53,6 +53,41 @@ def test_recommendation_api_uses_live_catalog_and_price_quote():
     assert pricing.cookie == "customer-session"
 
 
+def test_recommendation_api_exposes_quantity_price_and_target_coverage():
+    client = TestClient(create_app(FakeRepository(), FakeCatalog(), FakePricing(), FakeSessions()))
+
+    response = client.get("/recommendations?event=reunion&budget=30&target_bottles=3&strategy=ahorro")
+    body = response.json()
+
+    assert response.status_code == 200
+    assert body["target_bottles"] == 3
+    assert body["total_bottles"] == 2
+    assert body["total"] == "25.00"
+    assert body["remaining_budget"] == "5.00"
+    assert {key: body["items"][0][key] for key in ("amount", "quantity", "units_per_presentation", "line_total")} == {
+        "amount": "12.50", "quantity": 2, "units_per_presentation": 1, "line_total": "25.00",
+    }
+    assert "2 de 3 botellas" in body["best_order"]["reason"]
+    assert client.get("/recommendations?event=reunion&budget=30&target_bottles=100").status_code == 422
+    assert client.get("/recommendations?event=reunion&budget=30&strategy=otro").status_code == 422
+
+
+def test_recommendation_api_explains_box_that_exceeds_the_bottle_target():
+    class BoxCatalog(FakeCatalog):
+        def available_products(self):
+            product = super().available_products()[0]
+            product["presentaciones"][0].update(tipo="CAJA", unidades_por_presentacion=6)
+            return [product]
+
+    client = TestClient(create_app(FakeRepository(), BoxCatalog(), FakePricing(), FakeSessions()))
+    body = client.get("/recommendations?event=reunion&budget=30&target_bottles=5").json()
+
+    assert body["items"][0]["quantity"] == 1
+    assert body["items"][0]["units_per_presentation"] == 6
+    assert body["total_bottles"] == 6
+    assert "6 botellas para una meta de 5" in body["best_order"]["reason"]
+
+
 def test_recommendation_reports_matches_and_fallback_for_preferences():
     client = TestClient(create_app(FakeRepository(), FakeCatalog(), FakePricing(), FakeSessions()))
     matches = client.get("/recommendations?event=reunion&budget=20&preferred_category_id=cat-1&presentation_type=UNIDAD")
