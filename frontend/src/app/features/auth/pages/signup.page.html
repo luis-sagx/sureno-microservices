@@ -51,8 +51,10 @@
     <p class="eyebrow flex justify-center m-0 mb-4 text-[var(--secondary)]">Bienvenido a Sureño</p>
     <h1 class="section-title text-[var(--paper)] text-center">Crear una cuenta.</h1>
     <p class="auth-description mt-4 mb-6 text-[var(--muted)] leading-[1.7] text-center">
-      Todos los clientes deben tener 18 años cumplidos. Las cuentas comerciales requieren revisión
-      manual.
+      Todos los clientes deben tener 18 años cumplidos.
+      @if (accountType === 'business') {
+        Las cuentas comerciales requieren revisión manual.
+      }
     </p>
 
     <div
@@ -270,12 +272,14 @@
                 : 'Crear cuenta'
           }}
         </button>
-        <p
-          class="form-footnote mt-6 mb-0 text-[var(--muted-dim)] text-[0.76rem] leading-[1.65] text-center"
-        >
-          La aprobación comercial y la verificación de identidad son procesos separados. Registrar
-          un RUC no habilita precios mayoristas.
-        </p>
+        @if (accountType === 'business') {
+          <p
+            class="form-footnote mt-6 mb-0 text-[var(--muted-dim)] text-[0.76rem] leading-[1.65] text-center"
+          >
+            La aprobación comercial y la verificación de identidad son procesos separados.
+            Registrar un RUC no habilita precios mayoristas.
+          </p>
+        }
       </form>
     }
 

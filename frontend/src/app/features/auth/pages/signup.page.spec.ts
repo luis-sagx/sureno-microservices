@@ -226,4 +226,27 @@ describe('SignupPage registration validation', () => {
     expect(fixture.nativeElement.textContent).toContain('Tu cuenta quedó pendiente de verificación de identidad.');
     expect(fixture.nativeElement.textContent).not.toContain('Enviando');
   });
+
+  it('shows commercial approval guidance only for B2B accounts', () => {
+    const fixture = TestBed.createComponent(SignupPage);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const commercialCopy = () =>
+      root.textContent?.includes('Las cuentas comerciales requieren revisión manual') ||
+      root.textContent?.includes('La aprobación comercial') ||
+      root.textContent?.includes('precios mayoristas');
+
+    expect(root.textContent).toContain('Todos los clientes deben tener 18 años cumplidos.');
+    expect(commercialCopy()).toBeFalsy();
+
+    root.querySelectorAll<HTMLButtonElement>('.account-tabs button')[1].click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('revisión manual');
+    expect(root.textContent).toContain('Registrar un RUC no habilita precios mayoristas.');
+
+    root.querySelectorAll<HTMLButtonElement>('.account-tabs button')[0].click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Todos los clientes deben tener 18 años cumplidos.');
+    expect(commercialCopy()).toBeFalsy();
+  });
 });
