@@ -12,6 +12,7 @@ import { ChatbotWidgetComponent } from '../../features/chatbot/components/chatbo
 })
 export class App implements OnInit {
   protected readonly menuOpen = signal(false);
+  protected readonly accountMenuOpen = signal(false);
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
 
@@ -28,6 +29,21 @@ export class App implements OnInit {
 
   protected toggleMenu() {
     this.menuOpen.update((open) => !open);
+  }
+
+  protected toggleAccountMenu() {
+    this.accountMenuOpen.update((open) => !open);
+  }
+
+  protected closeAccountMenu() {
+    this.accountMenuOpen.set(false);
+  }
+
+  protected logout() {
+    this.auth.logout().subscribe(() => {
+      this.closeAccountMenu();
+      void this.router.navigateByUrl('/');
+    });
   }
 
   protected isAuthRoute() {
