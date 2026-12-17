@@ -42,3 +42,36 @@ def test_build_recommendation_stops_after_the_maximum_number_of_products():
     result = build_recommendation(candidates, rule, budget=10)
 
     assert [item.product_id for item in result.items] == ["a"]
+
+
+def test_preferences_prioritize_category_and_outrank_cheaper_presentation():
+    rule = RecommendationRule("fiesta", ("spirits", "mixers"), max_products=2)
+    candidates = [
+        RecommendationCandidate("a", "Ron", "spirits", "unit-a", "UNIDAD", 4, True),
+        RecommendationCandidate("b", "Agua", "mixers", "unit-b", "UNIDAD", 2, True),
+        RecommendationCandidate("b", "Agua", "mixers", "case-b", "CAJA", 8, True),
+    ]
+
+    result = build_recommendation(
+        candidates, rule, 12, preferred_category_id="mixers", presentation_type="CAJA"
+    )
+
+    assert [item.presentation_id for item in result.items] == ["case-b", "unit-a"]
+    assert result.total == 12
+
+
+def test_preferences_fall_back_inside_event_budget_and_availability_limits():
+    rule = RecommendationRule("fiesta", ("spirits",))
+    candidates = [
+        RecommendationCandidate("a", "Ron", "spirits", "unit-a", "UNIDAD", 4, True),
+        RecommendationCandidate("a", "Ron", "spirits", "case-a", "CAJA", 20, True),
+        RecommendationCandidate("b", "Gin", "spirits", "case-b", "CAJA", 5, False),
+        RecommendationCandidate("c", "Agua", "mixers", "case-c", "CAJA", 5, True),
+    ]
+
+    result = build_recommendation(
+        candidates, rule, 10, preferred_category_id="mixers", presentation_type="CAJA"
+    )
+
+    assert [item.presentation_id for item in result.items] == ["unit-a"]
+    assert result.remaining_budget == 6

@@ -6,13 +6,15 @@ Servicio Python 3.12 con FastAPI y MongoDB. MongoDB conserva las reglas de recom
 
 - `GET /health` — estado del servicio.
 - `GET /recommendations/events` — eventos activos disponibles.
-- `GET /recommendations?event=reunion&budget=50.00` — selecciona productos disponibles, con precios configurados, dentro del presupuesto. Devuelve productos, total, saldo y una explicación. Si la regla no limita categorías, considera todas las categorías; si las limita, escoge como máximo un producto por categoría priorizada hasta `max_products`.
+- `GET /recommendations?event=reunion&budget=50.00` — propone un pedido con productos disponibles y precios vigentes dentro del presupuesto. Acepta las preferencias opcionales `preferred_category_id` y `presentation_type` (`UNIDAD` o `CAJA`). Los campos `items`, `total` y `remaining_budget` detallan el pedido, y `best_order` contiene su título y motivo. Si ningún producto cumple, `best_order` es `null`.
 - `GET /recommendations/admin/rules` — reglas activas e inactivas; requiere administrador.
 - `POST /recommendations/admin/rules` — crea una regla. JSON: `{ "event": "reunion-amigos", "label": "Reunión", "category_ids": [], "max_products": 3 }`.
 - `PATCH /recommendations/admin/rules/{id}` — edita una regla y puede cambiar `active` para publicarla o desactivarla.
 - `DELETE /recommendations/admin/rules/{id}` — desactiva la regla sin borrarla.
 
-La selección es determinista: prioriza categorías de la regla, usa precios cotizados por MS04 y elige el producto elegible de menor precio por categoría. No inventa precios ni agrega productos agotados o presentaciones inactivas. Las cotizaciones se consultan en grupos de hasta 100 presentaciones.
+La regla del evento determina las categorías admitidas y el límite `max_products`. Cuando el evento permite la categoría preferida, se evalúa primero. El servicio selecciona hasta un producto por categoría y prioriza la presentación solicitada si cabe en el saldo. Entre presentaciones con la misma prioridad, elige la más económica. Si no puede aplicar una preferencia, explica que el pedido incluye alternativas.
+
+Cada producto tiene una cotización de MS04 y una presentación activa y disponible. Las cotizaciones B2B solo permiten recomendar cajas. Se consultan hasta 100 presentaciones por solicitud a MS04.
 
 ## Configuración local
 

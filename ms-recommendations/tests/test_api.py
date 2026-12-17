@@ -49,7 +49,32 @@ def test_recommendation_api_uses_live_catalog_and_price_quote():
     assert response.status_code == 200
     assert response.json()["items"][0]["product_id"] == "prod-1"
     assert response.json()["total"] == "12.50"
+    assert response.json()["best_order"]["title"]
     assert pricing.cookie == "customer-session"
+
+
+def test_recommendation_reports_matches_and_fallback_for_preferences():
+    client = TestClient(create_app(FakeRepository(), FakeCatalog(), FakePricing(), FakeSessions()))
+    matches = client.get("/recommendations?event=reunion&budget=20&preferred_category_id=cat-1&presentation_type=UNIDAD")
+    fallback = client.get("/recommendations?event=reunion&budget=20&preferred_category_id=cat-2&presentation_type=CAJA")
+    invalid = client.get("/recommendations?event=reunion&budget=20&presentation_type=BOLSA")
+
+    assert "categoría preferida" in matches.json()["best_order"]["reason"]
+    assert "unidad" in matches.json()["items"][0]["reason"]
+    assert "alternativas" in fallback.json()["best_order"]["reason"]
+    assert invalid.status_code == 422
+
+
+def test_business_recommendation_excludes_units_even_with_a_configured_quote():
+    class BusinessPricing(FakePricing):
+        def quotes(self, presentation_ids, cookie):
+            return [{**quote, "segmento": "B2B"} for quote in super().quotes(presentation_ids, cookie)]
+
+    client = TestClient(create_app(FakeRepository(), FakeCatalog(), BusinessPricing(), FakeSessions()))
+    response = client.get("/recommendations?event=reunion&budget=20&presentation_type=UNIDAD")
+
+    assert response.json()["items"] == []
+    assert response.json()["best_order"] is None
 
 
 def test_recommendation_rules_require_admin_session():
@@ -94,6 +119,7 @@ def test_recommendations_return_empty_result_when_quotes_are_unconfigured():
     )
     assert response.status_code == 200
     assert response.json()["items"] == []
+    assert response.json()["best_order"] is None
     assert response.json()["message"]
 
 
