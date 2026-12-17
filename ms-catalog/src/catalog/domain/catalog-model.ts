@@ -19,6 +19,7 @@ export interface ProductRecord {
   nombre: string;
   descripcion: string | null;
   volumen_ml: number | null;
+  grado_alcohol: number | null;
   disponible: boolean;
   activo: boolean;
   presentaciones: PresentationRecord[];
@@ -47,6 +48,7 @@ export interface ProductInput {
   nombre?: unknown;
   descripcion?: unknown;
   volumen_ml?: unknown;
+  grado_alcohol?: unknown;
   disponible?: unknown;
   activo?: unknown;
   presentaciones?: unknown;
@@ -62,6 +64,7 @@ export interface ProductFields {
   nombre?: string;
   descripcion?: string | null;
   volumen_ml?: number | null;
+  grado_alcohol?: number | null;
   disponible?: boolean;
   activo?: boolean;
 }

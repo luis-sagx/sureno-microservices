@@ -29,6 +29,25 @@ describe('App', () => {
     );
     expect(links).toContain('/catalogo');
     expect(links).toContain('/quienes-somos');
+    expect(links).toContain('/carrito');
+    expect(links).toContain('/pedidos');
+  });
+
+  it('keeps a floating chatbot available while navigating between pages', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await fixture.whenStable();
+    await router.navigateByUrl('/cocteles');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('app-chatbot-widget')).toBeTruthy();
+    expect(compiled.querySelector('button[aria-label="Abrir asistente Sureño"]')).toBeTruthy();
+
+    await router.navigateByUrl('/catalogo');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-chatbot-widget')).toBeTruthy();
   });
 
   it('presents the account action with a decorative account icon', async () => {
@@ -142,6 +161,10 @@ describe('App', () => {
     expect(paths).toContain('');
     expect(paths).toContain('quienes-somos');
     expect(paths).toContain('catalogo');
+    expect(paths).toContain('recomendaciones');
+    expect(paths).toContain('cocteles');
+    expect(paths).toContain('ayuda');
+    expect(paths).toContain('admin/contenido');
     expect(paths).toContain('login');
     expect(paths).toContain('registro');
   });

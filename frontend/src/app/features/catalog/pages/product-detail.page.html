@@ -62,11 +62,14 @@
           >
             {{ item.nombre }}
           </h1>
-          <p
-            class="detail-volume mt-4 mb-0 text-[var(--gold)] text-[0.72rem] font-bold tracking-[0.13em] uppercase"
-          >
-            {{ item.volumen_ml ? item.volumen_ml + ' ml' : 'Volumen no especificado' }}
-          </p>
+          <div class="detail-product-facts">
+            <p class="detail-volume">
+              {{ item.volumen_ml ? item.volumen_ml + ' ml' : 'Volumen no especificado' }}
+            </p>
+            @if (item.grado_alcohol !== null && item.grado_alcohol !== undefined) {
+              <p class="detail-alcohol">{{ item.grado_alcohol }}% alcohol</p>
+            }
+          </div>
           @if (item.descripcion) {
             <p
               class="detail-description mt-[1.6rem] mb-0 text-[var(--muted)] text-[0.98rem] leading-[1.8]"
@@ -86,34 +89,29 @@
             {{ item.disponible ? 'Disponibilidad por confirmar' : 'No disponible' }}
           </p>
 
-          @if (allowedPresentations().length > 0) {
-            <div
-              class="detail-presentation field mt-[1.6rem] border-y border-[var(--line)] py-[0.85rem]"
-            >
-              <label for="detail-presentation">Presentación</label>
-              <select
-                id="detail-presentation"
-                (change)="selectPresentation($any($event.target).value)"
-              >
-                @for (presentation of allowedPresentations(); track presentation.id) {
-                  <option
-                    [value]="presentation.tipo"
-                    [selected]="presentation.tipo === selectedPresentation()?.tipo"
-                  >
-                    {{
-                      presentation.tipo === 'UNIDAD'
-                        ? 'Unidad'
-                        : 'Caja completa (' + presentation.unidades_por_presentacion + ' unidades)'
-                    }}
-                  </option>
+          @let presentations = allowedPresentations();
+          @if (presentations.length > 1) {
+            <fieldset class="detail-presentation mt-[1.6rem]">
+              <legend>Presentación</legend>
+              <div class="detail-presentation-options">
+                @for (presentation of presentations; track presentation.id) {
+                  <label>
+                    <input
+                      type="radio"
+                      name="presentation"
+                      [value]="presentation.tipo"
+                      [checked]="presentation.id === selectedPresentation()?.id"
+                      (change)="selectPresentation(presentation.tipo)"
+                    />
+                    {{ presentationLabel(presentation) }}
+                  </label>
                 }
-              </select>
-              @if (isApprovedBusiness()) {
-                <small>Las cuentas B2B aprobadas consultan cajas completas.</small>
-              } @else {
-                <small>Como cliente particular puedes consultar unidades o cajas.</small>
-              }
-            </div>
+              </div>
+            </fieldset>
+          } @else if (presentations.length === 1) {
+            <p class="detail-presentation mt-[1.6rem]">
+              {{ presentationLabel(presentations[0]) }}
+            </p>
           } @else {
             <p class="detail-presentation-unavailable mt-6">
               No hay presentaciones activas para este perfil.
@@ -153,6 +151,16 @@
               <strong>Precio no configurado</strong>
             }
           </div>
+          <div class="mt-5 flex flex-wrap items-end gap-3">
+            <label class="grid gap-1 text-xs text-[var(--muted)]">Cantidad<input type="number" min="1" max="99" [value]="quantity()" (input)="setQuantity($any($event.target).value)" class="min-h-11 w-20 border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[var(--paper)]" /></label>
+            @if (auth.user()) {
+              <button type="button" [disabled]="addingToCart() || !item.disponible || !selectedPresentation()" (click)="addToCart()" class="min-h-11 border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d] disabled:opacity-50">{{ addingToCart() ? 'Agregando…' : 'Agregar al carrito' }}</button>
+            } @else {
+              <a routerLink="/login" class="inline-flex min-h-11 items-center border border-[var(--gold)] px-5 text-sm font-bold text-[var(--gold)] no-underline">Inicia sesión para pedir</a>
+            }
+            <a routerLink="/carrito" class="inline-flex min-h-11 items-center text-sm text-[var(--gold)]">Ver carrito</a>
+          </div>
+          @if (cartNotice()) { <p class="mt-3 text-sm text-[var(--gold)]" role="status">{{ cartNotice() }}</p> }
         </div>
       </article>
     }

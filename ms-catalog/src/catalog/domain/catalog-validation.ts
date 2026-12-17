@@ -39,6 +39,14 @@ export function positiveIntegerOrNull(value: unknown, field: string): number | n
   return positiveInteger(value, field);
 }
 
+export function percentageOrNull(value: unknown, field: string): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) {
+    throw new CatalogError('bad_request', `${field} debe ser un número entre 0 y 100.`);
+  }
+  return value;
+}
+
 export function booleanValue(value: unknown, field: string): boolean {
   if (typeof value !== 'boolean') {
     throw new CatalogError('bad_request', `${field} debe ser booleano.`);
@@ -74,6 +82,9 @@ export function productFields(input: ProductInput, partial = false): ProductFiel
   }
   if (!partial || input.volumen_ml !== undefined) {
     result.volumen_ml = positiveIntegerOrNull(input.volumen_ml, 'volumen_ml');
+  }
+  if (!partial || input.grado_alcohol !== undefined) {
+    result.grado_alcohol = percentageOrNull(input.grado_alcohol, 'grado_alcohol');
   }
   if (!partial || input.disponible !== undefined) {
     result.disponible = booleanValue(input.disponible ?? true, 'disponible');

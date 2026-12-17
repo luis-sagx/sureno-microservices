@@ -275,6 +275,7 @@ export class TypeOrmCatalogRepository implements CatalogRepository {
       nombre: product.nombre,
       descripcion: product.descripcion,
       volumen_ml: product.volumen_ml,
+      grado_alcohol: product.grado_alcohol,
       disponible: product.disponible,
       activo: product.activo,
       presentaciones: presentations.map((presentation) => ({

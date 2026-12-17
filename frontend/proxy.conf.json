@@ -22,5 +22,37 @@
     "pathRewrite": {
       "^/api/prices": "/prices"
     }
+  },
+  "/api/orders": {
+    "target": "http://localhost:3003",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/orders": "/orders"
+    }
+  },
+  "/api/recommendations": {
+    "target": "http://localhost:3005",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/recommendations": "/recommendations"
+    }
+  },
+  "/api/cocktails": {
+    "target": "http://localhost:3006",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/cocktails": "/cocktails"
+    }
+  },
+  "/api/chatbot": {
+    "target": "http://localhost:3007",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api/chatbot": "/chatbot"
+    }
   }
 }

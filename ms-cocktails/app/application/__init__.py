@@ -1,0 +1,1 @@
+"""Cocktail service application layer."""

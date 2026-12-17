@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  microservices:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [ms-auth, ms-catalog, ms-price]
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    env:
+      AUTH_DB_HOST: 127.0.0.1
+      AUTH_DB_PORT: 5432
+      AUTH_DB_USER: postgres
+      AUTH_DB_PASSWORD: ci_postgres_password
+      AUTH_DB_NAME: postgres
+      AUTH_SESSION_SECRET: ci_only_session_secret_with_more_than_32_chars
+      CATALOG_DB_HOST: 127.0.0.1
+      CATALOG_DB_PORT: 5432
+      CATALOG_DB_USER: postgres
+      CATALOG_DB_PASSWORD: ci_postgres_password
+      CATALOG_DB_NAME: postgres
+      PRICES_DB_HOST: 127.0.0.1
+      PRICES_DB_PORT: 5432
+      PRICES_DB_USER: postgres
+      PRICES_DB_PASSWORD: ci_postgres_password
+      PRICES_DB_NAME: postgres
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm run build
+
+  frontend:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test --watch=false
+
+      - name: Build
+        run: pnpm run build
+
+  infrastructure:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    name: Infrastructure checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Validate database provisioning
+        run: node --test infra/tests/database-provisioning.test.mjs

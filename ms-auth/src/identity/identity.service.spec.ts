@@ -1,4 +1,6 @@
 import { IdentityService } from './identity.service.js';
+import type { IdentityRepository } from './application/identity.repository.js';
+import { vi } from 'vitest';
 
 const individualRegistration = {
   cedula: '1710034065',
@@ -94,6 +96,41 @@ describe('IdentityService registration boundary', () => {
     }
 
     expect(reviewListingCalls).toBe(1);
+  });
+
+  it('stores a normalized commercial application with a hashed password', async () => {
+    const register = vi.fn().mockResolvedValue({ estado_solicitud: 'PENDING' });
+    const hash = vi.fn().mockResolvedValue('scrypt$business-hash');
+    const service = new IdentityService(
+      { register } as unknown as IdentityRepository,
+      { hash },
+    );
+    const { cedula: _cedula, password, ...person } = individualRegistration;
+
+    await expect(
+      service.requestBusinessAccount({
+        ...person,
+        password,
+        ruc: '1791234567001',
+        razon_social: ' Comercial Sureño ',
+        direccion_negocio: ' Quito ',
+      }),
+    ).resolves.toEqual({ estado_solicitud: 'PENDING' });
+    expect(hash).toHaveBeenCalledWith(password);
+    expect(register).toHaveBeenCalledWith({
+      registration: {
+        ...person,
+        cedula: '1791234567001',
+        ruc: '1791234567001',
+        nombres: 'Andrea',
+        email_contacto: 'andrea@example.test',
+        username: 'andrea-test',
+        razon_social: 'Comercial Sureño',
+        direccion_negocio: 'Quito',
+      },
+      passwordHash: 'scrypt$business-hash',
+      tipoCliente: 'B2B',
+    });
   });
 
   it('reports malformed review identifiers as a framework-independent application error', async () => {
@@ -211,5 +248,85 @@ describe('IdentityService registration boundary', () => {
         { nombre_comercial: 'Bodega Sureña' },
       ),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+});
+
+describe('IdentityService manual decisions', () => {
+  const id = 'd86f207f-7a60-4c41-95ac-b3eea68f4a82';
+  const reviewPersonVerification = vi.fn();
+  const reviewBusinessAccount = vi.fn();
+  const service = new IdentityService(
+    {
+      reviewPersonVerification,
+      reviewBusinessAccount,
+    } as unknown as IdentityRepository,
+    { hash: vi.fn() },
+  );
+
+  beforeEach(() => vi.resetAllMocks());
+
+  it('returns the reviewed person and distinguishes missing and already reviewed records', async () => {
+    const person = { person_id: id };
+    reviewPersonVerification
+      .mockResolvedValueOnce({ status: 'updated', person })
+      .mockResolvedValueOnce({ status: 'not_found' })
+      .mockResolvedValueOnce({ status: 'already_reviewed' });
+
+    await expect(
+      service.reviewPersonVerification(id, 'APPROVED'),
+    ).resolves.toBe(person);
+    await expect(
+      service.reviewPersonVerification(id, 'APPROVED'),
+    ).rejects.toMatchObject({ code: 'not_found' });
+    await expect(
+      service.reviewPersonVerification(id, 'REJECTED'),
+    ).rejects.toMatchObject({ code: 'conflict' });
+  });
+
+  it('trims a rejection reason and lets approval omit the reason', async () => {
+    await service.reviewBusinessAccount(
+      id,
+      'REJECTED',
+      '  Incomplete  ',
+      'admin',
+    );
+    await service.reviewBusinessAccount(id, 'APPROVED', undefined, 'admin');
+    expect(reviewBusinessAccount).toHaveBeenNthCalledWith(1, {
+      accountId: id,
+      decision: 'REJECTED',
+      reason: 'Incomplete',
+      reviewerUserId: 'admin',
+    });
+    expect(reviewBusinessAccount).toHaveBeenNthCalledWith(2, {
+      accountId: id,
+      decision: 'APPROVED',
+      reason: '',
+      reviewerUserId: 'admin',
+    });
+  });
+
+  it('rejects a blank or oversized rejection reason before persisting it', async () => {
+    await expect(
+      service.reviewBusinessAccount(id, 'REJECTED', '  ', 'admin'),
+    ).rejects.toMatchObject({ code: 'bad_request' });
+    await expect(
+      service.reviewBusinessAccount(id, 'REJECTED', 'x'.repeat(2001), 'admin'),
+    ).rejects.toMatchObject({ code: 'bad_request' });
+    expect(reviewBusinessAccount).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid business setting identifiers before reading or writing', async () => {
+    const repository = {
+      getBusinessAccountSettings: vi.fn(),
+      updateBusinessCommercialName: vi.fn(),
+    };
+    const settingsService = new IdentityService(repository as never, {} as never);
+
+    await expect(settingsService.getBusinessAccountSettings('invalid'))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    await expect(settingsService.updateBusinessCommercialName('invalid', { nombre_comercial: 'Tienda' }))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    expect(repository.getBusinessAccountSettings).not.toHaveBeenCalled();
+    expect(repository.updateBusinessCommercialName).not.toHaveBeenCalled();
   });
 });

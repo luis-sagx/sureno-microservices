@@ -2,6 +2,31 @@
   color: var(--secondary);
 }
 
+.detail-product-facts {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0.4rem 1.4rem;
+  margin-top: 1.15rem;
+}
+
+.detail-volume,
+.detail-alcohol {
+  margin: 0;
+  font-size: clamp(0.84rem, 1vw, 0.95rem);
+  font-weight: 600;
+}
+
+.detail-volume {
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.detail-alcohol {
+  color: var(--secondary);
+}
+
 .loading-line {
   width: min(220px, 60vw);
   height: 2px;
@@ -33,18 +58,43 @@
 }
 
 .detail-presentation {
-  gap: 0.5rem;
-}
-
-.detail-presentation label {
+  min-width: 0;
+  margin-bottom: 0;
   color: var(--secondary);
 }
 
-.detail-presentation select {
-  width: 100%;
+.detail-presentation legend {
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-.detail-presentation small,
+.detail-presentation-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.detail-presentation-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  padding: 0.5rem 0.75rem;
+  color: var(--paper);
+  cursor: pointer;
+}
+
+.detail-presentation-options label:has(:checked) {
+  border-color: var(--gold);
+  background: var(--product-stage);
+}
+
+.detail-presentation-options input {
+  accent-color: var(--gold);
+}
+
 .detail-presentation-unavailable {
   color: var(--muted-dim);
   font-size: 0.76rem;

@@ -1,0 +1,116 @@
+import { Component, PLATFORM_ID } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
+import { AuthService } from '../../../core/auth.service';
+import { OrdersApiService } from '../../orders/data-access/orders-api.service';
+import { RecommendationsApiService } from '../data-access/recommendations-api.service';
+import { RecommendationResult } from '../models/recommendation.models';
+import { RecommendationsPage } from './recommendations.page';
+
+@Component({ standalone: true, template: '' })
+class ProductDetailStub {}
+
+const result: RecommendationResult = {
+  event: 'reunion',
+  budget: '50.00',
+  total: '18.50',
+  remaining_budget: '31.50',
+  message: null,
+  items: [{
+    product_id: '5aaeb63c-9662-4195-aa2a-2dcce3ba6f84',
+    name: 'Pisco Sureño',
+    category_id: '66f1f0c1-f4b5-4750-b177-23b0228d6a77',
+    presentation_id: '2b5cad08-9b42-4f79-ad29-52a6c970e3d2',
+    presentation_type: 'UNIDAD',
+    amount: '18.50',
+    reason: 'Producto relacionado con reunión dentro de tu presupuesto.',
+  }],
+};
+
+describe('RecommendationsPage', () => {
+  const api = {
+    events: vi.fn(() => of([{ event: 'reunion', label: 'Reunión' }])),
+    recommend: vi.fn(() => of(result)),
+  };
+  const orders = { addCartItem: vi.fn(() => of({})) };
+
+  async function render(user: unknown = { userId: 'customer-1' }) {
+    await TestBed.configureTestingModule({
+      imports: [RecommendationsPage],
+      providers: [
+        provideRouter([{ path: 'catalogo/producto/:id', component: ProductDetailStub }]),
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: AuthService, useValue: { user: () => user } },
+        { provide: RecommendationsApiService, useValue: api },
+        { provide: OrdersApiService, useValue: orders },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(RecommendationsPage);
+    fixture.detectChanges();
+    (fixture.componentInstance as unknown as { search: () => void }).search();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('offers the recommended product detail and adds its presentation to the cart', async () => {
+    const fixture = await render();
+    const element = fixture.nativeElement as HTMLElement;
+    const detailLink = element.querySelector<HTMLAnchorElement>('a.recommendation-detail');
+    const addButton = element.querySelector<HTMLButtonElement>('button.recommendation-add');
+
+    expect(detailLink?.getAttribute('href')).toBe(`/catalogo/producto/${result.items[0].product_id}`);
+    expect(addButton?.textContent).toContain('Agregar al carrito');
+
+    addButton?.click();
+    fixture.detectChanges();
+
+    expect(orders.addCartItem).toHaveBeenCalledWith({
+      product_id: result.items[0].product_id,
+      presentation_id: result.items[0].presentation_id,
+      quantity: 1,
+    });
+    expect(element.textContent).toContain('Pisco Sureño agregado al carrito.');
+  });
+
+  it('returns the viewport to the top when opening a recommended product detail', async () => {
+    const fixture = await render();
+    const scroller = TestBed.inject(ViewportScroller);
+    const scrollToPosition = vi.spyOn(scroller, 'scrollToPosition').mockImplementation(() => undefined);
+    const detailLink = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      'a.recommendation-detail',
+    );
+
+    detailLink?.click();
+
+    expect(scrollToPosition).toHaveBeenCalledWith([0, 0]);
+  });
+
+  it('uses a custom chevron for the event selector instead of the browser arrow', async () => {
+    const fixture = await render();
+    const element = fixture.nativeElement as HTMLElement;
+    const selector = element.querySelector<HTMLSelectElement>('#event-type');
+
+    expect(selector?.classList.contains('appearance-none')).toBe(true);
+    expect(selector?.parentElement?.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+  });
+
+  it('sends unauthenticated customers to login instead of attempting to add the item', async () => {
+    const fixture = await render(null);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('button.recommendation-add')?.click();
+    await fixture.whenStable();
+
+    expect(orders.addCartItem).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/login');
+  });
+});
