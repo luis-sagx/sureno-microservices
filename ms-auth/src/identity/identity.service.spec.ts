@@ -97,6 +97,41 @@ describe('IdentityService registration boundary', () => {
     expect(reviewListingCalls).toBe(1);
   });
 
+  it('stores a normalized commercial application with a hashed password', async () => {
+    const register = vi.fn().mockResolvedValue({ estado_solicitud: 'PENDING' });
+    const hash = vi.fn().mockResolvedValue('scrypt$business-hash');
+    const service = new IdentityService(
+      { register } as unknown as IdentityRepository,
+      { hash },
+    );
+    const { cedula: _cedula, password, ...person } = individualRegistration;
+
+    await expect(
+      service.requestBusinessAccount({
+        ...person,
+        password,
+        ruc: '1791234567001',
+        razon_social: ' Comercial Sureño ',
+        direccion_negocio: ' Quito ',
+      }),
+    ).resolves.toEqual({ estado_solicitud: 'PENDING' });
+    expect(hash).toHaveBeenCalledWith(password);
+    expect(register).toHaveBeenCalledWith({
+      registration: {
+        ...person,
+        cedula: '1791234567001',
+        ruc: '1791234567001',
+        nombres: 'Andrea',
+        email_contacto: 'andrea@example.test',
+        username: 'andrea-test',
+        razon_social: 'Comercial Sureño',
+        direccion_negocio: 'Quito',
+      },
+      passwordHash: 'scrypt$business-hash',
+      tipoCliente: 'B2B',
+    });
+  });
+
   it('reports malformed review identifiers as a framework-independent application error', async () => {
     const repository = {
       async register() {
