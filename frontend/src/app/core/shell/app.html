@@ -61,30 +61,54 @@
         <a routerLink="/cocteles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Cócteles</a>
         <a routerLink="/ayuda" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Ayuda</a>
         <a routerLink="/carrito" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Carrito</a>
-        <a routerLink="/pedidos" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Pedidos</a>
         @if (auth.user()?.roles?.includes('ADMIN')) {
           <a routerLink="/admin/contenido" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Administrar</a>
         }
       </nav>
 
       <div
-        class="header-actions flex flex-none items-center gap-[0.6rem]"
+        class="header-actions relative flex flex-none items-center gap-[0.6rem]"
         role="group"
         aria-label="Acciones de cuenta y apariencia"
       >
-        <a
-          class="nav-account"
-          [routerLink]="auth.user() ? '/cuenta' : '/login'"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [attr.aria-label]="auth.user() ? 'Mi cuenta' : 'Iniciar sesión'"
-          (click)="closeMenu()"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="8" r="3.3" />
-            <path d="M5.5 20v-1.7a6.5 6.5 0 0 1 13 0V20z" />
-          </svg>
-        </a>
+        @if (auth.user()) {
+          <button
+            class="nav-account"
+            type="button"
+            aria-label="Menú de usuario"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="accountMenuOpen()"
+            (click)="toggleAccountMenu()"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.3" />
+              <path d="M5.5 20v-1.7a6.5 6.5 0 0 1 13 0V20z" />
+            </svg>
+          </button>
+          @if (accountMenuOpen()) {
+            <div class="account-menu" role="menu" aria-label="Menú de usuario">
+              <a routerLink="/cuenta" role="menuitem" (click)="closeAccountMenu()">Mi cuenta</a>
+              <a routerLink="/pedidos" role="menuitem" (click)="closeAccountMenu()">Pedidos</a>
+              <button type="button" role="menuitem" aria-label="Cerrar sesión" (click)="logout()">
+                Cerrar sesión
+              </button>
+            </div>
+          }
+        } @else {
+          <a
+            class="nav-account"
+            routerLink="/login"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            aria-label="Iniciar sesión"
+            (click)="closeMenu()"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.3" />
+              <path d="M5.5 20v-1.7a6.5 6.5 0 0 1 13 0V20z" />
+            </svg>
+          </a>
+        }
         <button
           class="theme-toggle"
           type="button"

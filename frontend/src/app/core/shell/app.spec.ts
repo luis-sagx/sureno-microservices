@@ -1,14 +1,39 @@
+import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { App } from './app';
 import { routes } from '../../app.routes';
+import { AuthService } from '../auth.service';
+import { AuthUser } from '../session.models';
 
 describe('App', () => {
+  let currentUser: WritableSignal<AuthUser | null>;
+  let logout: ReturnType<typeof vi.fn>;
+
   beforeEach(async () => {
+    currentUser = signal<AuthUser | null>(null);
+    logout = vi.fn(() => {
+      currentUser.set(null);
+      return of(undefined);
+    });
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideRouter(routes)],
+      providers: [
+        provideHttpClient(),
+        provideRouter(routes),
+        {
+          provide: AuthService,
+          useValue: {
+            user: currentUser.asReadonly(),
+            restoreSession: vi.fn(),
+            logout,
+            isApprovedBusiness: () => false,
+          },
+        },
+      ],
     })
       .compileComponents();
   });
@@ -30,7 +55,29 @@ describe('App', () => {
     expect(links).toContain('/catalogo');
     expect(links).toContain('/quienes-somos');
     expect(links).toContain('/carrito');
-    expect(links).toContain('/pedidos');
+    expect(links).not.toContain('/pedidos');
+  });
+
+  it('shows orders and sign out in the user menu and signs out when selected', async () => {
+    currentUser.set({ userId: 'user-1', username: 'jefferson', roles: ['CUSTOMER'] });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const accountButton = compiled.querySelector<HTMLButtonElement>('.nav-account');
+    expect(accountButton?.tagName).toBe('BUTTON');
+    accountButton!.click();
+    fixture.detectChanges();
+
+    const accountMenu = compiled.querySelector('[role="menu"][aria-label="Menú de usuario"]');
+    expect(accountMenu?.querySelector('a[href="/pedidos"]')?.textContent).toContain('Pedidos');
+    expect(accountMenu?.querySelector('button[aria-label="Cerrar sesión"]')).toBeTruthy();
+
+    accountMenu!.querySelector<HTMLButtonElement>('button[aria-label="Cerrar sesión"]')!.click();
+    fixture.detectChanges();
+    expect(logout).toHaveBeenCalledOnce();
+    expect(compiled.querySelector('[role="menu"][aria-label="Menú de usuario"]')).toBeNull();
   });
 
   it('keeps a floating chatbot available while navigating between pages', async () => {
