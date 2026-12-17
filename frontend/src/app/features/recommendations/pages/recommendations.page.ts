@@ -3,6 +3,8 @@ import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
+import { CatalogApiService } from '../../catalog/data-access/catalog-api.service';
+import { Category } from '../../catalog/models/catalog.models';
 import { OrdersApiService } from '../../orders/data-access/orders-api.service';
 import { RecommendationsApiService } from '../data-access/recommendations-api.service';
 import { RecommendedProduct, RecommendationEvent, RecommendationResult } from '../models/recommendation.models';
@@ -14,12 +16,14 @@ import { RecommendedProduct, RecommendationEvent, RecommendationResult } from '.
 })
 export class RecommendationsPage implements OnInit {
   private readonly api = inject(RecommendationsApiService);
+  private readonly catalog = inject(CatalogApiService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly orders = inject(OrdersApiService);
   private readonly router = inject(Router);
   private readonly viewportScroller = inject(ViewportScroller);
   protected readonly auth = inject(AuthService);
   protected readonly events = signal<RecommendationEvent[]>([]);
+  protected readonly categories = signal<Category[]>([]);
   protected readonly result = signal<RecommendationResult | null>(null);
   protected readonly loading = signal(false);
   protected readonly loadingEvents = signal(false);
@@ -28,6 +32,8 @@ export class RecommendationsPage implements OnInit {
   protected readonly cartNotice = signal<{ presentationId: string; message: string } | null>(null);
   protected event = '';
   protected budget = 50;
+  protected preferredCategory = '';
+  protected preferredPresentation: RecommendedProduct['presentation_type'] | '' = '';
 
   ngOnInit() {
     if (!this.isBrowser) return;
@@ -43,6 +49,10 @@ export class RecommendationsPage implements OnInit {
         this.loadingEvents.set(false);
       },
     });
+    this.catalog.categories().subscribe({
+      next: (categories) => this.categories.set(categories.filter((category) => category.activo)),
+      error: () => this.categories.set([]),
+    });
   }
 
   protected search() {
@@ -50,7 +60,10 @@ export class RecommendationsPage implements OnInit {
     this.error.set('');
     this.result.set(null);
     this.loading.set(true);
-    this.api.recommend(this.event, this.budget).subscribe({
+    this.api.recommend(this.event, this.budget, {
+      preferred_category_id: this.preferredCategory || undefined,
+      presentation_type: this.auth.isApprovedBusiness() ? 'CAJA' : this.preferredPresentation || undefined,
+    }).subscribe({
       next: (result) => {
         this.result.set(result);
         this.cartNotice.set(null);

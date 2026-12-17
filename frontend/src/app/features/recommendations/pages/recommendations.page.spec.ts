@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
+import { CatalogApiService } from '../../catalog/data-access/catalog-api.service';
 import { OrdersApiService } from '../../orders/data-access/orders-api.service';
 import { RecommendationsApiService } from '../data-access/recommendations-api.service';
 import { RecommendationResult } from '../models/recommendation.models';
@@ -18,6 +19,7 @@ const result: RecommendationResult = {
   total: '18.50',
   remaining_budget: '31.50',
   message: null,
+  best_order: { title: 'El mejor pedido para tu reunión', reason: 'Respeta tu presupuesto y tu categoría preferida.' },
   items: [{
     product_id: '5aaeb63c-9662-4195-aa2a-2dcce3ba6f84',
     name: 'Pisco Sureño',
@@ -35,6 +37,7 @@ describe('RecommendationsPage', () => {
     recommend: vi.fn(() => of(result)),
   };
   const orders = { addCartItem: vi.fn(() => of({})) };
+  const category = { id: '66f1f0c1-f4b5-4750-b177-23b0228d6a77', nombre: 'Pisco', activo: true };
 
   async function render(user: unknown = { userId: 'customer-1' }) {
     await TestBed.configureTestingModule({
@@ -42,7 +45,8 @@ describe('RecommendationsPage', () => {
       providers: [
         provideRouter([{ path: 'catalogo/producto/:id', component: ProductDetailStub }]),
         { provide: PLATFORM_ID, useValue: 'browser' },
-        { provide: AuthService, useValue: { user: () => user } },
+        { provide: AuthService, useValue: { user: () => user, isApprovedBusiness: () => false } },
+        { provide: CatalogApiService, useValue: { categories: () => of([category]) } },
         { provide: RecommendationsApiService, useValue: api },
         { provide: OrdersApiService, useValue: orders },
       ],
@@ -77,6 +81,28 @@ describe('RecommendationsPage', () => {
       quantity: 1,
     });
     expect(element.textContent).toContain('Pisco Sureño agregado al carrito.');
+  });
+
+  it('sends selected preferences and features the recommended order with its rationale', async () => {
+    const fixture = await render();
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const categorySelect = element.querySelector<HTMLSelectElement>('#preferred-category')!;
+    const presentationSelect = element.querySelector<HTMLSelectElement>('#preferred-presentation')!;
+    categorySelect.value = category.id;
+    categorySelect.dispatchEvent(new Event('change'));
+    presentationSelect.value = 'UNIDAD';
+    presentationSelect.dispatchEvent(new Event('change'));
+    element.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+
+    expect(api.recommend).toHaveBeenLastCalledWith('reunion', 50, {
+      preferred_category_id: category.id, presentation_type: 'UNIDAD',
+    });
+    expect(element.textContent).toContain('El mejor pedido para tu reunión');
+    expect(element.textContent).toContain('Respeta tu presupuesto y tu categoría preferida.');
+    expect(element.textContent).toContain('Total sugerido');
+    expect(element.querySelector('button.recommendation-add')).toBeTruthy();
   });
 
   it('returns the viewport to the top when opening a recommended product detail', async () => {

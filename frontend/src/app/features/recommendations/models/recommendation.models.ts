@@ -20,6 +20,12 @@ export interface RecommendationResult {
   total: string;
   remaining_budget: string;
   message: string | null;
+  best_order?: { title: string; reason: string } | null;
+}
+
+export interface RecommendationPreferences {
+  preferred_category_id?: string;
+  presentation_type?: RecommendedProduct['presentation_type'];
 }
 
 export interface RecommendationRule {

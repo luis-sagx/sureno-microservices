@@ -1,9 +1,8 @@
 <section class="mx-auto w-[calc(100%-2rem)] max-w-[1120px] py-[clamp(3rem,8vw,6rem)]">
-  <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Una selección para compartir</p>
   <h1 class="m-0 max-w-[760px] font-[family-name:var(--font-display)] text-[clamp(2.6rem,7vw,5.5rem)] leading-[0.95]">Encuentra algo para tu ocasión</h1>
-  <p class="mt-5 max-w-[620px] text-[var(--muted)] leading-7">Cuéntanos el tipo de evento y cuánto quieres invertir. Te sugeriremos productos disponibles que se ajusten a tu presupuesto.</p>
+  <p class="mt-5 max-w-[620px] text-[var(--muted)] leading-7">Elige el evento, fija tu presupuesto y cuéntanos qué prefieres. Te proponemos un pedido con productos disponibles para tu ocasión.</p>
 
-  <form class="mt-10 grid grid-cols-1 gap-4 border border-[var(--line)] bg-[var(--surface)] p-5 md:grid-cols-[1fr_1fr_auto] md:items-end md:p-7" (ngSubmit)="search()">
+  <form class="mt-10 grid grid-cols-1 gap-4 border border-[var(--line)] bg-[var(--surface)] p-5 sm:grid-cols-2 lg:grid-cols-4 md:p-7" (ngSubmit)="search()">
     <label class="grid gap-2 text-sm font-semibold" for="event-type">
       Tipo de evento
       <span class="relative block w-full">
@@ -19,19 +18,52 @@
       Presupuesto máximo (USD)
       <input id="budget" name="budget" type="number" min="1" max="10000" step="0.01" [(ngModel)]="budget" class="min-h-12 border border-[var(--line-strong)] bg-[var(--background)] px-3 text-[var(--paper)]" />
     </label>
-    <button class="min-h-12 border border-[var(--gold)] bg-[var(--gold)] px-6 font-bold text-[#23180d] disabled:opacity-50" type="submit" [disabled]="loading() || loadingEvents() || !event">
-      {{ loading() ? 'Buscando…' : 'Ver sugerencias' }}
+    <label class="grid gap-2 text-sm font-semibold" for="preferred-category">
+      Categoría preferida
+      <select id="preferred-category" name="preferredCategory" [(ngModel)]="preferredCategory"
+        [disabled]="!categories().length" class="min-h-12 min-w-0 border border-[var(--line-strong)] bg-[var(--background)] px-3 text-[var(--paper)]">
+        <option value="">Cualquiera</option>
+        @for (category of categories(); track category.id) { <option [value]="category.id">{{ category.nombre }}</option> }
+      </select>
+    </label>
+    <label class="grid gap-2 text-sm font-semibold" for="preferred-presentation">
+      Presentación
+      @if (auth.isApprovedBusiness()) {
+        <select id="preferred-presentation" disabled class="min-h-12 border border-[var(--line-strong)] bg-[var(--background)] px-3 text-[var(--paper)]">
+          <option>Caja completa</option>
+        </select>
+      } @else {
+        <select id="preferred-presentation" name="preferredPresentation" [(ngModel)]="preferredPresentation"
+          class="min-h-12 border border-[var(--line-strong)] bg-[var(--background)] px-3 text-[var(--paper)]">
+          <option value="">Cualquiera</option>
+          <option value="UNIDAD">Unidad</option>
+          <option value="CAJA">Caja completa</option>
+        </select>
+      }
+    </label>
+    <button class="min-h-12 border border-[var(--gold)] bg-[var(--gold)] px-6 font-bold text-[#23180d] disabled:opacity-50 sm:col-span-2 sm:justify-self-start lg:col-span-4" type="submit" [disabled]="loading() || loadingEvents() || !event">
+      {{ loading() ? 'Buscando…' : 'Ver mi pedido recomendado' }}
     </button>
   </form>
 
   @if (error()) { <p class="mt-6 border-l-2 border-[var(--error)] bg-[var(--surface)] p-4 text-[var(--error)]" role="alert">{{ error() }}</p> }
   @if (result(); as response) {
     <section class="mt-12" aria-live="polite">
-      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-4">
-        <div><p class="m-0 text-xs uppercase tracking-[0.18em] text-[var(--muted)]">{{ response.event }}</p><h2 class="mt-2 mb-0 font-[family-name:var(--font-display)] text-3xl">Tu combinación</h2></div>
-        <p class="m-0 text-sm text-[var(--muted)]">Total sugerido: <strong class="text-[var(--paper)]">{{ response.total | currency:'USD' }}</strong> · Saldo: {{ response.remaining_budget | currency:'USD' }}</p>
-      </div>
       @if (response.items.length) {
+        <div class="flex flex-wrap items-end justify-between gap-5 rounded-lg border border-[var(--gold)] bg-[var(--surface)] p-5 md:p-7">
+          <div>
+            <h2 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2rem,4vw,3rem)] leading-tight">{{ response.best_order?.title || 'Tu pedido recomendado' }}</h2>
+            @if (response.best_order?.reason; as reason) {
+              <p class="mt-2 mb-0 max-w-[65ch] text-sm leading-6 text-[var(--muted)]">{{ reason }}</p>
+            }
+            <p class="mt-4 mb-0 text-sm">Agrega al carrito los productos que quieras llevar.</p>
+          </div>
+          <div>
+            <p class="m-0 text-sm text-[var(--muted)]">Total sugerido</p>
+            <strong class="text-2xl text-[var(--gold)]">{{ response.total | currency:'USD' }}</strong>
+            <p class="m-0 text-sm text-[var(--muted)]">Saldo de tu presupuesto {{ response.remaining_budget | currency:'USD' }}</p>
+          </div>
+        </div>
         <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           @for (item of response.items; track item.presentation_id) {
             <article class="border border-[var(--line)] bg-[var(--surface)] p-5">
