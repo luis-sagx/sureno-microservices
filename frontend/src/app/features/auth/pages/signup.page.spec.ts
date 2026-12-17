@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NEVER } from 'rxjs';
+import { NEVER, Subject } from 'rxjs';
 import { ThemeService } from '../../../core/theme.service';
 import { AuthRegistrationApiService } from '../data-access/auth-registration-api.service';
 import { SignupPage } from './signup.page';
@@ -192,20 +192,38 @@ describe('SignupPage registration validation', () => {
 
   it('ends loading and displays a timeout message when registration never responds', async () => {
     const fixture = TestBed.createComponent(SignupPage);
-    fixture.detectChanges();
+    fixture.autoDetectChanges();
     const component = fixture.componentInstance as unknown as { form: Record<string, string>; requestTimeoutMs: number };
     Object.assign(component.form, validValues);
     component.requestTimeoutMs = 1;
-    fixture.detectChanges();
     fixture.nativeElement.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Enviando');
 
     await new Promise((resolve) => setTimeout(resolve, 10));
     await fixture.whenStable();
-    fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('tardando demasiado');
+    expect(fixture.nativeElement.textContent).not.toContain('Enviando');
+  });
+
+  it('renders the success state after an asynchronous registration response', async () => {
+    const response = new Subject<void>();
+    api.registerIndividual.mockReturnValue(response.asObservable());
+    const fixture = TestBed.createComponent(SignupPage);
+    fixture.autoDetectChanges();
+    const component = fixture.componentInstance as unknown as { form: Record<string, string> };
+    Object.assign(component.form, validValues);
+    fixture.nativeElement.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Enviando');
+    response.next();
+    response.complete();
+
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Tu cuenta quedó pendiente de verificación de identidad.');
     expect(fixture.nativeElement.textContent).not.toContain('Enviando');
   });
 });
