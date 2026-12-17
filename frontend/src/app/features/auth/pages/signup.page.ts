@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, TimeoutError, timeout } from 'rxjs';
@@ -14,6 +14,7 @@ import { ThemeService } from '../../../core/theme.service';
 })
 export class SignupPage {
   private readonly api = inject(AuthRegistrationApiService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   protected readonly theme = inject(ThemeService);
   protected accountType: 'individual' | 'business' = 'individual';
   protected loading = false;
@@ -75,6 +76,7 @@ export class SignupPage {
         timeout({ first: this.requestTimeoutMs }),
         finalize(() => {
           this.loading = false;
+          this.changeDetector.markForCheck();
         }),
       )
       .subscribe({
