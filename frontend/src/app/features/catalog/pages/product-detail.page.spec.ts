@@ -23,6 +23,7 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
     nombre: 'Caña Sureña',
     descripcion: 'Aguardiente tradicional elaborado en Quito.',
     volumen_ml: 750,
+    grado_alcohol: 30,
     disponible: true,
     activo: true,
     presentaciones: [
@@ -36,12 +37,14 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
 describe('ProductDetailPage', () => {
   let http: HttpTestingController;
   let approvedBusiness = false;
+  let profileVersion: WritableSignal<number>;
   let quotes: WritableSignal<Record<string, PriceQuote>>;
   let statuses: WritableSignal<Record<string, { loading: boolean; error: string }>>;
   let pricing: { load: ReturnType<typeof vi.fn>; quoteFor: ReturnType<typeof vi.fn>; statusFor: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     approvedBusiness = false;
+    profileVersion = signal(0);
     quotes = signal({});
     statuses = signal({});
     pricing = {
@@ -56,7 +59,7 @@ describe('ProductDetailPage', () => {
         provideRouter(routes),
         {
           provide: AuthService,
-          useValue: { user: signal(null), isApprovedBusiness: () => approvedBusiness },
+          useValue: { isApprovedBusiness: () => approvedBusiness, user: profileVersion },
         },
         { provide: CatalogPricingFacade, useValue: pricing },
       ],
@@ -80,11 +83,24 @@ describe('ProductDetailPage', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Caña Sureña');
     expect(page.textContent).toContain('Aguardientes');
     expect(page.textContent).toContain('750 ml');
+    expect(page.textContent).toContain('30% alcohol');
+    const facts = page.querySelector<HTMLElement>('.detail-product-facts');
+    expect(facts?.querySelector('.detail-volume')?.textContent?.trim()).toBe('750 ml');
+    expect(facts?.querySelector('.detail-alcohol')?.textContent?.trim()).toBe('30% alcohol');
     expect(page.querySelector<HTMLImageElement>('.product-detail-image img')?.getAttribute('src'))
       .toBe('/img-minorista/cana-surena.webp');
     expect(page.querySelector('[appscrollreveal]')).toBeTruthy();
     expect(page.textContent).toContain('Precio no configurado');
     expect(page.querySelector('button, input[type="submit"]')).toBeNull();
+  });
+
+  it('omits alcohol degree when the product does not specify one', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(`/catalogo/producto/${productId}`);
+    http.expectOne(`/api/catalog/products/${productId}`).flush(makeProduct({ grado_alcohol: null }));
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.textContent).not.toContain('% alcohol');
   });
 
   it('renders a not-found state when the product UUID does not exist', async () => {
@@ -104,17 +120,24 @@ describe('ProductDetailPage', () => {
     await harness.navigateByUrl(`/catalogo/producto/${productId}`);
     http.expectOne(`/api/catalog/products/${productId}`).flush(makeProduct());
     harness.detectChanges();
-    const retailOptions = [...harness.routeNativeElement!.querySelectorAll<HTMLSelectElement>('.detail-presentation select')[0].options]
-      .map((option) => option.value);
-    expect(retailOptions).toEqual(['UNIDAD', 'CAJA']);
+    const radios = [...harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios.map((radio) => radio.value)).toEqual(['UNIDAD', 'CAJA']);
+    expect(radios[0].checked).toBe(true);
+
+    radios[1].click();
+    harness.detectChanges();
+    expect(radios[1].checked).toBe(true);
+    expect(pricing.load).toHaveBeenLastCalledWith(['case-uuid']);
+    expect(harness.routeNativeElement!.querySelector('.product-detail-image img')?.getAttribute('src'))
+      .toBe('/img-mayoreo/caja-cana-surena.webp');
 
     approvedBusiness = true;
     await harness.navigateByUrl(`/catalogo/producto/${businessProductId}`);
     http.expectOne(`/api/catalog/products/${businessProductId}`).flush(makeProduct({ id: businessProductId }));
     harness.detectChanges();
-    const businessOptions = [...harness.routeNativeElement!.querySelectorAll<HTMLSelectElement>('.detail-presentation select')[0].options]
-      .map((option) => option.value);
-    expect(businessOptions).toEqual(['CAJA']);
+    const businessPage = harness.routeNativeElement!;
+    expect(businessPage.querySelector('select, input[type="radio"]')).toBeNull();
+    expect(businessPage.querySelector('.detail-presentation')?.textContent).toContain('Caja de 12');
     expect(harness.routeNativeElement!.querySelector<HTMLImageElement>('.product-detail-image img')?.getAttribute('src'))
       .toBe('/img-mayoreo/caja-cana-surena.webp');
   });
@@ -164,8 +187,26 @@ describe('ProductDetailPage', () => {
     }));
     harness.detectChanges();
 
-    expect(harness.routeNativeElement?.querySelector<HTMLSelectElement>('#detail-presentation')?.value).toBe('UNIDAD');
+    expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value).toBe('UNIDAD');
     expect(harness.routeNativeElement?.querySelector('.detail-price')?.textContent).toContain('$5.00');
+  });
+
+  it('refreshes the case quote when the profile changes without changing the presentation', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(`/catalogo/producto/${productId}`);
+    const product = makeProduct();
+    http.expectOne(`/api/catalog/products/${productId}`).flush(makeProduct({
+      presentaciones: product.presentaciones.filter((presentation) => presentation.tipo === 'CAJA'),
+    }));
+    harness.detectChanges();
+    expect(pricing.load).toHaveBeenLastCalledWith(['case-uuid']);
+    pricing.load.mockClear();
+
+    approvedBusiness = true;
+    profileVersion.set(1);
+    harness.detectChanges();
+
+    expect(pricing.load).toHaveBeenCalledWith(['case-uuid']);
   });
 
   it('shows quote loading, error, and unconfigured states without blocking product details', async () => {

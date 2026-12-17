@@ -1,17 +1,9 @@
-<section class="catalog-intro border-b border-[var(--line)]" data-catalog-intro>
-  <div class="page-container pt-[clamp(2rem,4.5vw,3.75rem)] pb-6">
-    <p class="eyebrow mb-[0.8rem]">La colección</p>
-    <h1 class="display-title max-w-[20ch] !text-[clamp(2.8rem,6.5vw,6rem)] !leading-none">
-      Catálogo de <em class="text-[var(--gold)] font-normal">productos.</em>
-    </h1>
-  </div>
-</section>
+<section class="catalog-content page-container pt-[clamp(1.5rem,3vw,2.5rem)] pb-16">
+  <h1 class="section-title catalog-title">Catálogo</h1>
 
-<section class="catalog-content page-container pt-6 pb-16">
   @if (isApprovedBusiness) {
     <div class="notice profile-notice mb-6">
-      Cuenta B2B aprobada: puedes consultar presentaciones por caja completa. La tarifa mayorista
-      aún no está configurada.
+      Cuenta B2B aprobada. Consulta las tarifas comerciales por caja completa.
     </div>
   } @else if (auth.user()?.estado_solicitud === 'PENDING') {
     <div class="notice profile-notice mb-6">
@@ -26,7 +18,7 @@
   }
 
   <div
-    class="catalog-tools mb-6 grid grid-cols-[minmax(0,1fr)_260px] items-end gap-4 max-[680px]:grid-cols-1"
+    class="catalog-tools mb-6 grid grid-cols-[minmax(0,1fr)_260px] gap-4 max-[680px]:grid-cols-1"
   >
     <form
       class="search-form flex min-w-0 border border-[var(--line-strong)] bg-[var(--surface)]"
@@ -37,7 +29,7 @@
         id="catalog-search"
         name="q"
         type="search"
-        class="w-full min-w-0 min-h-12 border-0 px-[0.9rem] py-3 text-[var(--paper)] bg-transparent"
+        class="w-full min-w-0 border-0 px-[0.9rem] py-2 text-[var(--paper)] bg-transparent"
         placeholder="Buscar producto…"
         [(ngModel)]="query"
       />
@@ -46,11 +38,11 @@
         type="submit"
         aria-label="Buscar"
       >
-        Buscar <span aria-hidden="true">→</span>
+        Buscar
       </button>
     </form>
-    <div class="field category-filter">
-      <label class="text-[0.6rem]" for="category-filter">Categoría</label>
+    <div class="field">
+      <label class="visually-hidden" for="category-filter">Categoría</label>
       <select
         id="category-filter"
         name="category_id"
@@ -114,7 +106,7 @@
             class="product-image-wrap relative grid aspect-square place-items-center overflow-hidden bg-[var(--product-stage)] max-[680px]:aspect-[1.08/1]"
           >
             <img
-              class="w-full h-full object-contain p-2"
+              class="w-full h-full object-contain p-5"
               [src]="productImage(product)"
               [alt]="product.nombre"
               width="300"
@@ -128,84 +120,60 @@
             >
           </div>
           <div class="product-info p-[0.9rem]">
-            <h2
-              class="m-0 font-(family-name:--font-display) text-[1.55rem] font-normal leading-[1.1]"
-            >
-              {{ product.nombre }}
-            </h2>
-            <p
-              class="product-volume mt-[0.45rem] mb-0 text-[var(--gold)] text-[0.64rem] font-bold tracking-[0.12em] uppercase"
-            >
-              {{ product.volumen_ml ? product.volumen_ml + ' ml' : 'Presentación consultable' }}
-            </p>
-            <div
-              class="product-availability mt-4 flex items-center gap-[0.45rem] text-[var(--muted)] text-[0.7rem]"
-              [class.is-unavailable]="!product.disponible"
-            >
-              <span aria-hidden="true"></span
-              >{{ product.disponible ? 'Disponibilidad por confirmar' : 'No disponible' }}
+            <div class="product-heading mt-[0.15rem] flex items-baseline justify-between gap-3">
+              <h2
+                class="m-0 min-w-0 flex-1 font-(family-name:--font-display) text-[1.55rem] font-normal leading-[1.1]"
+              >
+                {{ product.nombre }}
+              </h2>
+              <p
+                class="product-volume product-volume-badge m-0 flex-none bg-[var(--gold)] px-[0.55rem] py-[0.38rem] text-white text-[0.64rem] font-bold tracking-[0.12em] uppercase"
+              >
+                {{ product.volumen_ml ? product.volumen_ml + ' ml' : 'Presentación consultable' }}
+              </p>
             </div>
 
-            @if (allowedPresentations(product).length > 0) {
-              <div
-                class="presentation-row mt-[0.7rem] flex min-h-[50px] items-center justify-between gap-3 border-y border-[var(--line)]"
-              >
-                <label [for]="'presentation-' + product.id">Presentación</label>
-                <select
-                  [id]="'presentation-' + product.id"
-                  [ngModel]="selectedPresentation(product)?.tipo"
-                  [name]="'presentation-' + product.id"
-                  (ngModelChange)="selectPresentation(product, $event)"
-                >
-                  @for (presentation of allowedPresentations(product); track presentation.id) {
-                    <option [value]="presentation.tipo">
-                      {{
-                        presentation.tipo === 'UNIDAD'
-                          ? 'Unidad'
-                          : 'Caja completa (' + presentation.unidades_por_presentacion + ')'
-                      }}
-                    </option>
-                  }
-                </select>
-              </div>
+            @let presentations = allowedPresentations(product);
+            @if (presentations.length > 0) {
+              <dl class="product-prices product-prices-no-divider">
+                @for (presentation of presentations; track presentation.id) {
+                  @let quote = quoteFor(presentation);
+                  @let status = quoteStatus(presentation);
+                  <div class="product-price">
+                    <dt>{{ presentationLabel(presentation) }}</dt>
+                    <dd aria-live="polite">
+                      @if (status.loading) {
+                        <span>Consultando precio…</span>
+                      } @else if (status.error) {
+                        <span>Precio no disponible</span>
+                      } @else if (quote && quote.segmento !== expectedQuoteSegment) {
+                        <span>No se pudo confirmar el perfil del precio.</span>
+                      } @else if (quote?.configured && quote.final_amount !== null) {
+                        <div class="price-value">
+                          @if (hasDiscount(quote.discount_amount)) {
+                            <del>{{ formatPrice(quote.base_amount!) }}</del>
+                          }
+                          <strong>{{ formatPrice(quote.final_amount) }}</strong>
+                          @if (hasDiscount(quote.discount_amount)) {
+                            <small>
+                              {{ quote.promotion_name || 'Promoción' }} · ahorras
+                              {{ formatPrice(quote.discount_amount) }}
+                            </small>
+                          }
+                        </div>
+                      } @else {
+                        <span>No configurado</span>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
             } @else {
-              <p class="presentation-unavailable m-0 text-[var(--muted-dim)] text-[0.75rem]">
+              <p class="mt-[0.7rem] text-[var(--muted-dim)] text-[0.75rem]">
                 No hay presentaciones activas para este perfil.
               </p>
             }
 
-            @let selectedQuote = quoteFor(product);
-            @let quoteState = quoteStatus(product);
-            <div
-              class="price-placeholder mt-[0.8rem] flex items-baseline justify-between gap-2"
-              aria-live="polite"
-            >
-              <span>Precio</span>
-              @if (quoteState.loading) {
-                <strong role="status">Consultando precio…</strong>
-              } @else if (quoteState.error) {
-                <strong class="price-state-error" role="alert">{{ quoteState.error }}</strong>
-              } @else if (quoteProfileMismatch(product)) {
-                <strong class="price-state-error" role="alert"
-                  >No se pudo confirmar el perfil del precio.</strong
-                >
-              } @else if (selectedQuote?.configured && selectedQuote.final_amount !== null) {
-                <div class="price-value">
-                  @if (hasDiscount(selectedQuote.discount_amount)) {
-                    <del>{{ formatPrice(selectedQuote.base_amount!) }}</del>
-                  }
-                  <strong>{{ formatPrice(selectedQuote.final_amount) }}</strong>
-                  @if (hasDiscount(selectedQuote.discount_amount)) {
-                    <small
-                      >{{ selectedQuote.promotion_name || 'Promoción' }} · ahorras
-                      {{ formatPrice(selectedQuote.discount_amount) }}</small
-                    >
-                  }
-                </div>
-              } @else {
-                <strong>No configurado</strong>
-              }
-            </div>
             <a
               class="detail-link"
               [href]="'/catalogo/producto/' + product.id"

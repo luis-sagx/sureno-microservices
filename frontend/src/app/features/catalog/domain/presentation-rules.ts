@@ -7,7 +7,12 @@ export function getAllowedPresentations(
   isApprovedBusiness: boolean,
 ): Presentation[] {
   const active = presentations.filter((presentation) => presentation.activo);
-  return isApprovedBusiness ? active.filter((presentation) => presentation.tipo === 'CAJA') : active;
+  if (isApprovedBusiness) return active.filter((presentation) => presentation.tipo === 'CAJA');
+  return active.sort((left, right) => Number(left.tipo === 'CAJA') - Number(right.tipo === 'CAJA'));
+}
+
+export function presentationLabel(presentation: Presentation): string {
+  return presentation.tipo === 'UNIDAD' ? 'Unidad' : `Caja de ${presentation.unidades_por_presentacion}`;
 }
 
 export function selectPresentation(

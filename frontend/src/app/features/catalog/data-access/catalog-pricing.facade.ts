@@ -3,6 +3,8 @@ import { Subscription } from 'rxjs';
 import { PriceQuote, PriceQuoteStatus } from '../models/pricing.models';
 import { PricingApiService } from './pricing-api.service';
 
+const QUOTE_BATCH_SIZE = 100;
+
 @Injectable({ providedIn: 'root' })
 export class CatalogPricingFacade {
   private readonly api = inject(PricingApiService);
@@ -34,15 +36,29 @@ export class CatalogPricingFacade {
       return next;
     });
     this.statuses.set(Object.fromEntries(ids.map((id) => [id, { loading: true, error: '' }])));
-    this.request = this.api.quotes(ids).subscribe({
+    this.request = new Subscription();
+    for (let offset = 0; offset < ids.length; offset += QUOTE_BATCH_SIZE) {
+      this.request.add(this.loadBatch(ids.slice(offset, offset + QUOTE_BATCH_SIZE)));
+    }
+  }
+
+  private loadBatch(ids: string[]): Subscription {
+    return this.api.quotes(ids).subscribe({
       next: (quotes) => {
-        this.quotes.update((current) => ({ ...current, ...Object.fromEntries(quotes.map((quote) => [quote.presentation_id, quote])) }));
-        this.statuses.set(Object.fromEntries(ids.map((id) => [id, { loading: false, error: '' }])));
+        this.quotes.update((current) => ({
+          ...current,
+          ...Object.fromEntries(quotes.map((quote) => [quote.presentation_id, quote])),
+        }));
+        this.finishBatch(ids, '');
       },
-      error: () => this.statuses.set(Object.fromEntries(ids.map((id) => [id, {
-        loading: false,
-        error: 'No pudimos consultar el precio. Intenta nuevamente.',
-      }]))),
+      error: () => this.finishBatch(ids, 'No pudimos consultar el precio. Intenta nuevamente.'),
     });
+  }
+
+  private finishBatch(ids: string[], error: string): void {
+    this.statuses.update((current) => ({
+      ...current,
+      ...Object.fromEntries(ids.map((id) => [id, { loading: false, error }])),
+    }));
   }
 }
