@@ -17,6 +17,8 @@ export class RecommendationsApiService {
     let params = new HttpParams().set('event', event).set('budget', budget.toFixed(2));
     if (preferences.preferred_category_id) params = params.set('preferred_category_id', preferences.preferred_category_id);
     if (preferences.presentation_type) params = params.set('presentation_type', preferences.presentation_type);
+    if (preferences.target_bottles !== undefined) params = params.set('target_bottles', preferences.target_bottles);
+    if (preferences.strategy) params = params.set('strategy', preferences.strategy);
     return this.http.get<RecommendationResult>(API, { params });
   }
 

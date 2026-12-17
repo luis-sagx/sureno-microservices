@@ -16,8 +16,10 @@ class ProductDetailStub {}
 const result: RecommendationResult = {
   event: 'reunion',
   budget: '50.00',
-  total: '18.50',
-  remaining_budget: '31.50',
+  total: '37.00',
+  remaining_budget: '13.00',
+  target_bottles: 6,
+  total_bottles: 6,
   message: null,
   best_order: { title: 'El mejor pedido para tu reunión', reason: 'Respeta tu presupuesto y tu categoría preferida.' },
   items: [{
@@ -25,9 +27,12 @@ const result: RecommendationResult = {
     name: 'Pisco Sureño',
     category_id: '66f1f0c1-f4b5-4750-b177-23b0228d6a77',
     presentation_id: '2b5cad08-9b42-4f79-ad29-52a6c970e3d2',
-    presentation_type: 'UNIDAD',
+    presentation_type: 'CAJA',
     amount: '18.50',
     reason: 'Producto relacionado con reunión dentro de tu presupuesto.',
+    quantity: 2,
+    units_per_presentation: 3,
+    line_total: '37.00',
   }],
 };
 
@@ -78,9 +83,11 @@ describe('RecommendationsPage', () => {
     expect(orders.addCartItem).toHaveBeenCalledWith({
       product_id: result.items[0].product_id,
       presentation_id: result.items[0].presentation_id,
-      quantity: 1,
+      quantity: 2,
     });
-    expect(element.textContent).toContain('Pisco Sureño agregado al carrito.');
+    expect(element.textContent).toContain('2 cajas');
+    expect(element.textContent).toContain('6 botellas');
+    expect(element.textContent).toContain('$37.00');
   });
 
   it('sends selected preferences and features the recommended order with its rationale', async () => {
@@ -93,16 +100,39 @@ describe('RecommendationsPage', () => {
     categorySelect.dispatchEvent(new Event('change'));
     presentationSelect.value = 'UNIDAD';
     presentationSelect.dispatchEvent(new Event('change'));
+    const target = element.querySelector<HTMLInputElement>('#target-bottles');
+    expect(target).toBeTruthy();
+    target!.value = '6';
+    target!.dispatchEvent(new Event('input'));
+    const saving = element.querySelector<HTMLInputElement>('input[name="strategy"][value="ahorro"]');
+    expect(saving).toBeTruthy();
+    saving!.click();
     element.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
     fixture.detectChanges();
 
     expect(api.recommend).toHaveBeenLastCalledWith('reunion', 50, {
-      preferred_category_id: category.id, presentation_type: 'UNIDAD',
+      preferred_category_id: category.id, presentation_type: 'UNIDAD', target_bottles: 6, strategy: 'ahorro',
     });
     expect(element.textContent).toContain('El mejor pedido para tu reunión');
     expect(element.textContent).toContain('Respeta tu presupuesto y tu categoría preferida.');
     expect(element.textContent).toContain('Total sugerido');
     expect(element.querySelector('button.recommendation-add')).toBeTruthy();
+  });
+
+  it('uses one presentation when an older result omits quantities', async () => {
+    api.recommend.mockReturnValueOnce(of({
+      ...result,
+      total_bottles: undefined,
+      items: [{ ...result.items[0], quantity: undefined, units_per_presentation: undefined, line_total: undefined }],
+    }));
+    const fixture = await render();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.recommendation-add')?.click();
+
+    expect(orders.addCartItem).toHaveBeenCalledWith({
+      product_id: result.items[0].product_id,
+      presentation_id: result.items[0].presentation_id,
+      quantity: 1,
+    });
   });
 
   it('returns the viewport to the top when opening a recommended product detail', async () => {

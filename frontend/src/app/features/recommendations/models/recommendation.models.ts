@@ -11,6 +11,9 @@ export interface RecommendedProduct {
   presentation_type: 'UNIDAD' | 'CAJA';
   amount: string;
   reason: string;
+  quantity?: number;
+  units_per_presentation?: number;
+  line_total?: string;
 }
 
 export interface RecommendationResult {
@@ -21,11 +24,17 @@ export interface RecommendationResult {
   remaining_budget: string;
   message: string | null;
   best_order?: { title: string; reason: string } | null;
+  target_bottles?: number | null;
+  total_bottles?: number;
 }
+
+export type RecommendationStrategy = 'ahorro' | 'variedad';
 
 export interface RecommendationPreferences {
   preferred_category_id?: string;
   presentation_type?: RecommendedProduct['presentation_type'];
+  target_bottles?: number;
+  strategy?: RecommendationStrategy;
 }
 
 export interface RecommendationRule {

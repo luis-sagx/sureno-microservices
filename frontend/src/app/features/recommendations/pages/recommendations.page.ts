@@ -7,7 +7,7 @@ import { CatalogApiService } from '../../catalog/data-access/catalog-api.service
 import { Category } from '../../catalog/models/catalog.models';
 import { OrdersApiService } from '../../orders/data-access/orders-api.service';
 import { RecommendationsApiService } from '../data-access/recommendations-api.service';
-import { RecommendedProduct, RecommendationEvent, RecommendationResult } from '../models/recommendation.models';
+import { RecommendedProduct, RecommendationEvent, RecommendationResult, RecommendationStrategy } from '../models/recommendation.models';
 
 @Component({
   selector: 'app-recommendations-page',
@@ -32,6 +32,8 @@ export class RecommendationsPage implements OnInit {
   protected readonly cartNotice = signal<{ presentationId: string; message: string } | null>(null);
   protected event = '';
   protected budget = 50;
+  protected targetBottles: number | null = 4;
+  protected strategy: RecommendationStrategy = 'variedad';
   protected preferredCategory = '';
   protected preferredPresentation: RecommendedProduct['presentation_type'] | '' = '';
 
@@ -56,13 +58,24 @@ export class RecommendationsPage implements OnInit {
   }
 
   protected search() {
-    if (!this.event || !Number.isFinite(this.budget) || this.budget <= 0) return;
+    if (this.loading() || !this.event) return;
+    const target = this.targetBottles;
+    if (target === null || !Number.isInteger(target) || target < 1 || target > 99) {
+      this.error.set('Elige una cantidad estimada de 1 a 99 botellas.');
+      return;
+    }
+    if (!Number.isFinite(this.budget) || this.budget < 1 || this.budget > 10_000) {
+      this.error.set('Ingresa un presupuesto de $1 a $10 000.');
+      return;
+    }
     this.error.set('');
     this.result.set(null);
     this.loading.set(true);
     this.api.recommend(this.event, this.budget, {
       preferred_category_id: this.preferredCategory || undefined,
       presentation_type: this.auth.isApprovedBusiness() ? 'CAJA' : this.preferredPresentation || undefined,
+      target_bottles: target,
+      strategy: this.strategy,
     }).subscribe({
       next: (result) => {
         this.result.set(result);
@@ -92,11 +105,11 @@ export class RecommendationsPage implements OnInit {
     this.orders.addCartItem({
       product_id: item.product_id,
       presentation_id: item.presentation_id,
-      quantity: 1,
+      quantity: item.quantity ?? 1,
     }).subscribe({
       next: () => {
         this.addingPresentation.set(null);
-        this.cartNotice.set({ presentationId: item.presentation_id, message: `${item.name} agregado al carrito.` });
+        this.cartNotice.set({ presentationId: item.presentation_id, message: 'Cantidad guardada en tu carrito.' });
       },
       error: (error: unknown) => {
         this.addingPresentation.set(null);
