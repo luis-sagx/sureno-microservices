@@ -19,6 +19,30 @@ export const routes: Routes = [
     loadComponent: () => import('./features/catalog/pages/product-detail.page').then((module) => module.ProductDetailPage),
   },
   {
+    path: 'recomendaciones',
+    loadComponent: () => import('./features/recommendations/pages/recommendations.page').then((module) => module.RecommendationsPage),
+  },
+  {
+    path: 'cocteles',
+    loadComponent: () => import('./features/cocktails/pages/cocktails.page').then((module) => module.CocktailsPage),
+  },
+  {
+    path: 'ayuda',
+    loadComponent: () => import('./features/chatbot/pages/chatbot.page').then((module) => module.ChatbotPage),
+  },
+  {
+    path: 'carrito',
+    loadComponent: () => import('./features/orders/pages/cart.page').then((module) => module.CartPage),
+  },
+  {
+    path: 'pedidos',
+    loadComponent: () => import('./features/orders/pages/orders.page').then((module) => module.OrdersPage),
+  },
+  {
+    path: 'admin/contenido',
+    loadComponent: () => import('./features/content-admin/pages/content-admin.page').then((module) => module.ContentAdminPage),
+  },
+  {
     path: 'login',
     loadComponent: () => import('./features/auth/pages/login.page').then((module) => module.LoginPage),
   },

@@ -1,0 +1,5 @@
+export const ORDERS_STORE = Symbol('ORDERS_STORE');
+export const ORDERS_CATALOG_PORT = Symbol('ORDERS_CATALOG_PORT');
+export const ORDERS_PRICING_PORT = Symbol('ORDERS_PRICING_PORT');
+export const ORDERS_SESSION_PORT = Symbol('ORDERS_SESSION_PORT');
+export const ORDERS_SERVICE = Symbol('ORDERS_SERVICE');

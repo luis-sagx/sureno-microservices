@@ -1,0 +1,34 @@
+export interface RecommendationEvent {
+  event: string;
+  label: string;
+}
+
+export interface RecommendedProduct {
+  product_id: string;
+  name: string;
+  category_id: string;
+  presentation_id: string;
+  presentation_type: 'UNIDAD' | 'CAJA';
+  amount: string;
+  reason: string;
+}
+
+export interface RecommendationResult {
+  event: string;
+  budget: string;
+  items: RecommendedProduct[];
+  total: string;
+  remaining_budget: string;
+  message: string | null;
+}
+
+export interface RecommendationRule {
+  id: string;
+  event: string;
+  label: string;
+  category_ids: string[];
+  max_products: number;
+  active: boolean;
+}
+
+export type RecommendationRuleInput = Omit<RecommendationRule, 'id' | 'active'> & { active?: boolean };

@@ -56,7 +56,7 @@ describe('ProductDetailPage', () => {
         provideRouter(routes),
         {
           provide: AuthService,
-          useValue: { isApprovedBusiness: () => approvedBusiness },
+          useValue: { user: signal(null), isApprovedBusiness: () => approvedBusiness },
         },
         { provide: CatalogPricingFacade, useValue: pricing },
       ],

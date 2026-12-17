@@ -1,0 +1,35 @@
+<section class="mx-auto w-[calc(100%-2rem)] max-w-[1000px] py-[clamp(3rem,8vw,5rem)]">
+  <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Tu compra</p>
+  <h1 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2.6rem,7vw,4.5rem)] leading-[0.95]">Carrito</h1>
+
+  @if (auth.restoring() || loading()) { <p class="mt-8 text-[var(--muted)]" role="status">Cargando carrito…</p> }
+  @else if (!auth.user()) {
+    <div class="mt-8 border border-[var(--line)] bg-[var(--surface)] p-6">
+      <p class="m-0 text-[var(--muted)]">Inicia sesión para consultar y guardar tu carrito.</p>
+      <a routerLink="/login" class="mt-4 inline-flex min-h-11 items-center border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d] no-underline">Iniciar sesión</a>
+    </div>
+  } @else {
+    @if (error()) { <p class="mt-6 border-l-2 border-[var(--error)] bg-[var(--surface)] p-4 text-[var(--error)]" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="mt-6 border-l-2 border-[var(--gold)] bg-[var(--surface)] p-4" role="status">{{ notice() }}</p> }
+    @if (cart()?.items?.length) {
+      <div class="mt-8 grid gap-3">
+        @for (item of cart()!.items; track item.id) {
+          <article class="grid items-center gap-4 border border-[var(--line)] bg-[var(--surface)] p-4 sm:grid-cols-[1fr_auto_auto_auto]">
+            <div><h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">{{ item.product_name }}</h2><p class="mb-0 mt-2 text-xs text-[var(--muted)]">{{ item.presentation_type === 'CAJA' ? 'Caja completa' : 'Unidad' }} · {{ item.units_per_presentation }} por presentación</p></div>
+            <label class="grid gap-1 text-xs text-[var(--muted)]">Cantidad<input type="number" min="1" max="99" [value]="item.quantity" [disabled]="busy()" (change)="update(item, $any($event.target).value)" class="min-h-10 w-20 border border-[var(--line-strong)] bg-[var(--background)] px-2 text-[var(--paper)]" /></label>
+            <div class="text-right">@if (item.price_configured) { <strong>{{ item.line_total | currency:'USD' }}</strong> } @else { <span class="text-xs text-[var(--muted)]">Precio pendiente</span> }</div>
+            <button type="button" [disabled]="busy()" (click)="remove(item)" class="min-h-10 text-sm text-[var(--error)]">Quitar</button>
+          </article>
+        }
+      </div>
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] pt-5">
+        <a routerLink="/catalogo" class="text-sm text-[var(--gold)]">Seguir explorando</a>
+        <div class="text-right"><p class="m-0 text-xs text-[var(--muted)]">Subtotal cotizado</p><strong class="text-xl">{{ cart()?.subtotal | currency:'USD' }}</strong></div>
+      </div>
+      @if (!isVerified()) { <p class="mt-4 text-sm text-[var(--muted)]">Debes completar la verificación de identidad para registrar un pedido.</p> }
+      <button type="button" [disabled]="busy() || !isVerified()" (click)="checkout()" class="mt-5 min-h-12 border border-[var(--gold)] bg-[var(--gold)] px-6 font-bold text-[#23180d] disabled:opacity-50">{{ busy() ? 'Registrando…' : 'Registrar solicitud de pedido' }}</button>
+    } @else {
+      <div class="mt-8 border border-dashed border-[var(--line-strong)] p-6 text-[var(--muted)]">Tu carrito está vacío. <a routerLink="/catalogo" class="text-[var(--gold)]">Explora el catálogo</a> para agregar productos.</div>
+    }
+  }
+</section>

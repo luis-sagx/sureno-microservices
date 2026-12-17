@@ -1,4 +1,5 @@
 import { IdentityService } from './identity.service.js';
+import { vi } from 'vitest';
 
 const individualRegistration = {
   cedula: '1710034065',
@@ -211,5 +212,59 @@ describe('IdentityService registration boundary', () => {
         { nombre_comercial: 'Bodega Sureña' },
       ),
     ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('registers a business application as B2B with a hashed password', async () => {
+    let saved: unknown;
+    const service = new IdentityService({
+      async register(input: unknown) { saved = input; return { user_id: 'u1' }; },
+    } as never, { async hash() { return 'hash'; } } as never);
+    await expect(service.requestBusinessAccount({
+      ruc: '1791234567001', nombres: 'Andrea', apellidos: 'Paredes', fecha_nacimiento: '1995-04-21',
+      telefono: '0991234567', username: 'andrea', password: 'Seguro-Registro-2026!',
+      razon_social: 'Comercial Sureño', direccion_negocio: 'Quito',
+    })).resolves.toEqual({ user_id: 'u1' });
+    expect(saved).toMatchObject({ passwordHash: 'hash', tipoCliente: 'B2B', registration: { ruc: '1791234567001' } });
+  });
+
+  it('maps person review outcomes and rejects invalid identifiers', async () => {
+    const repository = { reviewPersonVerification: vi.fn() };
+    const service = new IdentityService(repository as never, {} as never);
+    await expect(service.reviewPersonVerification('invalid', 'APPROVED')).rejects.toMatchObject({ code: 'bad_request' });
+    repository.reviewPersonVerification.mockResolvedValue({ status: 'not_found' });
+    await expect(service.reviewPersonVerification('d86f207f-7a60-4c41-95ac-b3eea68f4a82', 'APPROVED'))
+      .rejects.toMatchObject({ code: 'not_found' });
+    repository.reviewPersonVerification.mockResolvedValue({ status: 'already_reviewed' });
+    await expect(service.reviewPersonVerification('d86f207f-7a60-4c41-95ac-b3eea68f4a82', 'APPROVED'))
+      .rejects.toMatchObject({ code: 'conflict' });
+    repository.reviewPersonVerification.mockResolvedValue({ status: 'updated', person: { estado_verificacion: 'APPROVED' } });
+    await expect(service.reviewPersonVerification('d86f207f-7a60-4c41-95ac-b3eea68f4a82', 'APPROVED'))
+      .resolves.toEqual({ estado_verificacion: 'APPROVED' });
+  });
+
+  it('validates business review reasons and delegates approved review values', async () => {
+    const repository = { reviewBusinessAccount: vi.fn().mockResolvedValue({ estado_solicitud: 'REJECTED' }) };
+    const service = new IdentityService(repository as never, {} as never);
+    const accountId = 'c6d0b42e-4a62-4c13-8dd4-6f1e98f8fb21';
+    await expect(service.reviewBusinessAccount('bad', 'APPROVED', undefined, 'reviewer'))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    await expect(service.reviewBusinessAccount(accountId, 'REJECTED', ' ', 'reviewer'))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    await expect(service.reviewBusinessAccount(accountId, 'APPROVED', 'x'.repeat(2001), 'reviewer'))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    await expect(service.reviewBusinessAccount(accountId, 'REJECTED', '  Incompleto  ', 'reviewer'))
+      .resolves.toEqual({ estado_solicitud: 'REJECTED' });
+    expect(repository.reviewBusinessAccount).toHaveBeenCalledWith({
+      accountId, decision: 'REJECTED', reason: 'Incompleto', reviewerUserId: 'reviewer',
+    });
+  });
+
+  it('rejects invalid identifiers before reading business settings', async () => {
+    const repository = { getBusinessAccountSettings: vi.fn(), updateBusinessCommercialName: vi.fn() };
+    const service = new IdentityService(repository as never, {} as never);
+    await expect(service.getBusinessAccountSettings('invalid')).rejects.toMatchObject({ code: 'bad_request' });
+    await expect(service.updateBusinessCommercialName('invalid', { nombre_comercial: 'Tienda' }))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    expect(repository.getBusinessAccountSettings).not.toHaveBeenCalled();
   });
 });
