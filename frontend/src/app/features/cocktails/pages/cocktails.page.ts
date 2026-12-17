@@ -3,6 +3,7 @@ import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { CatalogApiService } from '../../catalog/data-access/catalog-api.service';
+import { productImagePath } from '../../catalog/domain/product-media';
 import { Product } from '../../catalog/models/catalog.models';
 import { CocktailsApiService } from '../data-access/cocktails-api.service';
 import { Recipe } from '../models/recipe.models';
@@ -23,6 +24,17 @@ export class CocktailsPage implements OnInit {
 
   ngOnInit() {
     if (this.isBrowser) this.load();
+  }
+
+  protected recipeImage(recipe: Recipe) {
+    for (const id of recipe.related_product_ids) {
+      const product = this.products()[id];
+      if (product) {
+        const image = productImagePath(product);
+        if (image !== '/logo-isotipo.png') return { src: image, alt: product.nombre };
+      }
+    }
+    return null;
   }
 
   protected load() {
