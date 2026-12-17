@@ -12,7 +12,6 @@ services:
       CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD in .env}
       ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD:?Set ORDERS_DB_PASSWORD in .env}
       PRICES_DB_PASSWORD: ${PRICES_DB_PASSWORD:?Set PRICES_DB_PASSWORD in .env}
-      FAQ_DB_PASSWORD: ${FAQ_DB_PASSWORD:?Set FAQ_DB_PASSWORD in .env}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -33,6 +32,7 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
       RECOMMENDATIONS_DB_PASSWORD: ${RECOMMENDATIONS_DB_PASSWORD:?Set RECOMMENDATIONS_DB_PASSWORD in .env}
       COCKTAILS_DB_PASSWORD: ${COCKTAILS_DB_PASSWORD:?Set COCKTAILS_DB_PASSWORD in .env}
+      CHATBOT_DB_PASSWORD: ${CHATBOT_DB_PASSWORD:?Set CHATBOT_DB_PASSWORD in .env}
     ports:
       - "${MONGO_PORT:-27017}:27017"
     volumes:
@@ -49,6 +49,250 @@ services:
       timeout: 10s
       retries: 12
       start_period: 15s
+
+  mongo-bootstrap:
+    image: mongo:8.0
+    restart: "no"
+    entrypoint: ["bash", "/scripts/bootstrap.sh"]
+    environment:
+      MONGO_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Set MONGO_ROOT_USERNAME in .env}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
+      RECOMMENDATIONS_DB_PASSWORD: ${RECOMMENDATIONS_DB_PASSWORD:?Set RECOMMENDATIONS_DB_PASSWORD in .env}
+      COCKTAILS_DB_PASSWORD: ${COCKTAILS_DB_PASSWORD:?Set COCKTAILS_DB_PASSWORD in .env}
+      CHATBOT_DB_PASSWORD: ${CHATBOT_DB_PASSWORD:?Set CHATBOT_DB_PASSWORD in .env}
+    volumes:
+      - ./infra/mongo:/scripts:ro
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  auth:
+    build:
+      context: ./ms-auth
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      AUTH_DB_HOST: postgres
+      AUTH_DB_PORT: 5432
+      AUTH_DB_USER: auth_app
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
+      AUTH_DB_NAME: auth_db
+      AUTH_SESSION_SECRET: ${AUTH_SESSION_SECRET:?Set AUTH_SESSION_SECRET in .env}
+    ports:
+      - "${AUTH_PORT:-3001}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  catalog:
+    build:
+      context: ./ms-catalog
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      CATALOG_DB_HOST: postgres
+      CATALOG_DB_PORT: 5432
+      CATALOG_DB_USER: catalog_app
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD in .env}
+      CATALOG_DB_NAME: catalog_db
+      AUTH_SERVICE_URL: http://auth:3000
+    ports:
+      - "${CATALOG_PORT:-3002}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  prices:
+    build:
+      context: ./ms-price
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      PRICES_DB_HOST: postgres
+      PRICES_DB_PORT: 5432
+      PRICES_DB_USER: prices_app
+      PRICES_DB_PASSWORD: ${PRICES_DB_PASSWORD:?Set PRICES_DB_PASSWORD in .env}
+      PRICES_DB_NAME: prices_db
+      AUTH_SERVICE_URL: http://auth:3000
+      CATALOG_SERVICE_URL: http://catalog:3000
+    ports:
+      - "${PRICES_PORT:-3004}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  orders:
+    build:
+      context: ./ms-orders
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      ORDERS_DB_HOST: postgres
+      ORDERS_DB_PORT: 5432
+      ORDERS_DB_USER: orders_app
+      ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD:?Set ORDERS_DB_PASSWORD in .env}
+      ORDERS_DB_NAME: orders_db
+      AUTH_SERVICE_URL: http://auth:3000
+      CATALOG_SERVICE_URL: http://catalog:3000
+      PRICING_SERVICE_URL: http://prices:3000
+    ports:
+      - "${ORDERS_PORT:-3003}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      prices:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  recommendations:
+    build:
+      context: ./ms-recommendations
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: recommendations_db
+      MONGODB_USERNAME: recommendations_app
+      MONGODB_PASSWORD: ${RECOMMENDATIONS_DB_PASSWORD:?Set RECOMMENDATIONS_DB_PASSWORD in .env}
+      MONGODB_AUTH_SOURCE: recommendations_db
+      CATALOG_SERVICE_URL: http://catalog:3000
+      PRICING_SERVICE_URL: http://prices:3000
+      AUTH_SERVICE_URL: http://auth:3000
+    ports:
+      - "${RECOMMENDATIONS_PORT:-3005}:8000"
+    depends_on:
+      auth:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      prices:
+        condition: service_healthy
+      mongo-bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  cocktails:
+    build:
+      context: ./ms-cocktails
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: cocktails_db
+      MONGODB_USERNAME: cocktails_app
+      MONGODB_PASSWORD: ${COCKTAILS_DB_PASSWORD:?Set COCKTAILS_DB_PASSWORD in .env}
+      MONGODB_AUTH_SOURCE: cocktails_db
+      CATALOG_SERVICE_URL: http://catalog:3000
+      AUTH_SERVICE_URL: http://auth:3000
+    ports:
+      - "${COCKTAILS_PORT:-3006}:8000"
+    depends_on:
+      auth:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      mongo-bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  chatbot:
+    build:
+      context: ./ms-chatbot
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: chatbot_db
+      MONGODB_USERNAME: chatbot_app
+      MONGODB_PASSWORD: ${CHATBOT_DB_PASSWORD:?Set CHATBOT_DB_PASSWORD in .env}
+      MONGODB_AUTH_SOURCE: chatbot_db
+      AUTH_SERVICE_URL: http://auth:3000
+    ports:
+      - "${CHATBOT_PORT:-3007}:8000"
+    depends_on:
+      auth:
+        condition: service_healthy
+      mongo-bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-4200}:4200"
+    depends_on:
+      auth:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      prices:
+        condition: service_healthy
+      recommendations:
+        condition: service_healthy
+      cocktails:
+        condition: service_healthy
+      chatbot:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
 volumes:
   postgres-data:

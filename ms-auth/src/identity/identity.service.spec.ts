@@ -1,5 +1,6 @@
 import { IdentityService } from './identity.service.js';
 import type { IdentityRepository } from './application/identity.repository.js';
+import { vi } from 'vitest';
 
 const individualRegistration = {
   cedula: '1710034065',
@@ -312,5 +313,20 @@ describe('IdentityService manual decisions', () => {
       service.reviewBusinessAccount(id, 'REJECTED', 'x'.repeat(2001), 'admin'),
     ).rejects.toMatchObject({ code: 'bad_request' });
     expect(reviewBusinessAccount).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid business setting identifiers before reading or writing', async () => {
+    const repository = {
+      getBusinessAccountSettings: vi.fn(),
+      updateBusinessCommercialName: vi.fn(),
+    };
+    const settingsService = new IdentityService(repository as never, {} as never);
+
+    await expect(settingsService.getBusinessAccountSettings('invalid'))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    await expect(settingsService.updateBusinessCommercialName('invalid', { nombre_comercial: 'Tienda' }))
+      .rejects.toMatchObject({ code: 'bad_request' });
+    expect(repository.getBusinessAccountSettings).not.toHaveBeenCalled();
+    expect(repository.updateBusinessCommercialName).not.toHaveBeenCalled();
   });
 });

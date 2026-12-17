@@ -2,7 +2,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { CatalogApiService } from '../data-access/catalog-api.service';
 import { CatalogPricingFacade } from '../data-access/catalog-pricing.facade';
@@ -10,6 +10,7 @@ import { Presentation, Product } from '../models/catalog.models';
 import { productImagePath } from '../domain/product-media';
 import { getAllowedPresentations, presentationLabel, selectPresentation } from '../domain/presentation-rules';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
+import { OrdersApiService } from '../../orders/data-access/orders-api.service';
 
 const UUID_PATTERN = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
@@ -24,12 +25,17 @@ export class ProductDetailPage implements OnInit {
   private readonly api = inject(CatalogApiService);
   private readonly pricing = inject(CatalogPricingFacade);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
+  private readonly orders = inject(OrdersApiService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly product = signal<Product | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
+  protected readonly cartNotice = signal('');
+  protected readonly addingToCart = signal(false);
+  protected readonly quantity = signal(1);
   protected readonly selectedType = signal<Presentation['tipo']>('UNIDAD');
   protected readonly allowedPresentations = computed(() => {
     return getAllowedPresentations(this.product()?.presentaciones ?? [], this.auth.isApprovedBusiness());
@@ -88,6 +94,34 @@ export class ProductDetailPage implements OnInit {
   protected retryQuote(): void {
     const presentation = this.selectedPresentation();
     if (presentation) this.pricing.load([presentation.id]);
+  }
+
+  protected setQuantity(value: string): void {
+    const quantity = Number(value);
+    if (Number.isInteger(quantity) && quantity >= 1 && quantity <= 99) this.quantity.set(quantity);
+  }
+
+  protected addToCart(): void {
+    const product = this.product();
+    const presentation = this.selectedPresentation();
+    if (!product || !presentation || !product.disponible) return;
+    if (!this.auth.user()) {
+      void this.router.navigateByUrl('/login');
+      return;
+    }
+    this.addingToCart.set(true);
+    this.cartNotice.set('');
+    this.orders.addCartItem({
+      product_id: product.id,
+      presentation_id: presentation.id,
+      quantity: this.quantity(),
+    }).subscribe({
+      next: () => { this.addingToCart.set(false); this.cartNotice.set('Producto agregado al carrito.'); },
+      error: (error: unknown) => {
+        this.addingToCart.set(false);
+        this.cartNotice.set((error as { error?: { message?: string } })?.error?.message ?? 'No se pudo agregar el producto al carrito.');
+      },
+    });
   }
 
   private loadProduct(id: string): void {

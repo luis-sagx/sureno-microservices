@@ -6,10 +6,18 @@
 # Dependencies and generated output
 node_modules/
 **/node_modules/
+**/.pnpm-store/
+**/.venv/
+**/__pycache__/
+*.py[cod]
 dist/
 **/dist/
 coverage/
 **/coverage/
+.coverage
+**/.coverage
+htmlcov/
+**/htmlcov/
 *.tsbuildinfo
 
 # Local container state and logs

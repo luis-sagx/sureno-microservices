@@ -57,6 +57,14 @@
           (click)="closeMenu()"
           >Catálogo</a
         >
+        <a routerLink="/recomendaciones" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Recomendaciones</a>
+        <a routerLink="/cocteles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Cócteles</a>
+        <a routerLink="/ayuda" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Ayuda</a>
+        <a routerLink="/carrito" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Carrito</a>
+        <a routerLink="/pedidos" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Pedidos</a>
+        @if (auth.user()?.roles?.includes('ADMIN')) {
+          <a routerLink="/admin/contenido" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Administrar</a>
+        }
       </nav>
 
       <div
@@ -141,6 +149,11 @@
         <h2 class="font-(family-name:--font-label) text-[var(--secondary)]">Soporte</h2>
         <p>Quito, Ecuador</p>
         <a routerLink="/catalogo">Explorar catálogo</a>
+        <a routerLink="/recomendaciones">Recomendaciones</a>
+        <a routerLink="/cocteles">Recetas de cócteles</a>
+        <a routerLink="/ayuda">Preguntas frecuentes</a>
+        <a routerLink="/carrito">Carrito</a>
+        <a routerLink="/pedidos">Seguimiento de pedidos</a>
       </div>
       <p
         class="footer-legal col-span-3 border-t border-[var(--line)] pt-5 max-[760px]:col-start-1 max-[760px]:col-end-2 max-[420px]:col-auto"
@@ -154,3 +167,5 @@
     </div>
   </footer>
 }
+
+<app-chatbot-widget></app-chatbot-widget>

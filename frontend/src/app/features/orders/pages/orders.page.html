@@ -1,0 +1,29 @@
+<section class="mx-auto w-[calc(100%-2rem)] max-w-[1120px] py-[clamp(3rem,8vw,5rem)]">
+  <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Seguimiento</p>
+  <h1 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2.6rem,7vw,4.5rem)] leading-[0.95]">{{ auth.user()?.roles?.includes('ADMIN') || auth.user()?.roles?.includes('DISPATCH') ? 'Gestión de pedidos' : 'Mis pedidos' }}</h1>
+  @if (auth.restoring() || loading()) { <p class="mt-8 text-[var(--muted)]" role="status">Cargando pedidos…</p> }
+  @else if (!auth.user()) {
+    <div class="mt-8 border border-[var(--line)] bg-[var(--surface)] p-6"><p class="m-0 text-[var(--muted)]">Inicia sesión para revisar el historial y el estado de tus pedidos.</p><a routerLink="/login" class="mt-4 inline-flex min-h-11 items-center border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d] no-underline">Iniciar sesión</a></div>
+  } @else {
+    @if (error()) { <p class="mt-6 border-l-2 border-[var(--error)] bg-[var(--surface)] p-4 text-[var(--error)]" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="mt-6 border-l-2 border-[var(--gold)] bg-[var(--surface)] p-4" role="status">{{ notice() }}</p> }
+    @if (!orders().length && !error()) { <p class="mt-8 border border-dashed border-[var(--line-strong)] p-6 text-[var(--muted)]">Todavía no hay pedidos registrados.</p> }
+    <div class="mt-8 grid gap-5">
+      @for (order of orders(); track order.id) {
+        <article class="border border-[var(--line)] bg-[var(--surface)] p-5 md:p-7">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] pb-4">
+            <div><p class="m-0 text-xs uppercase tracking-[0.15em] text-[var(--muted)]">{{ order.customer_segment }} · {{ order.id }}</p><h2 class="mt-2 mb-0 font-[family-name:var(--font-display)] text-2xl">{{ statusLabel(order.status) }}</h2><p class="mb-0 mt-2 text-xs text-[var(--muted)]">{{ order.created_at | date:'medium' }}</p></div>
+            <strong class="text-lg">{{ order.total | currency:'USD' }}</strong>
+          </div>
+          <ul class="my-4 grid gap-2 pl-5 text-sm">@for (item of order.items; track item.presentation_id) { <li>{{ item.quantity }} × {{ item.product_name }} · {{ item.presentation_type === 'CAJA' ? 'Caja' : 'Unidad' }} — {{ item.line_total | currency:'USD' }}</li> }</ul>
+          @if (order.history?.length) {
+            <details class="border-t border-[var(--line)] pt-4"><summary class="cursor-pointer text-sm font-semibold">Historial del pedido</summary><ol class="mt-3 grid gap-2 pl-5 text-xs text-[var(--muted)]">@for (entry of order.history; track entry.changed_at + entry.new_status) { <li>{{ entry.changed_at | date:'short' }} · {{ statusLabel(entry.new_status) }}@if (entry.note) { — {{ entry.note }} }</li> }</ol></details>
+          }
+          @if (nextStatuses(order).length) {
+            <div class="mt-4 flex flex-wrap gap-2">@for (status of nextStatuses(order); track status) { <button type="button" [disabled]="busyOrderId() === order.id" (click)="setStatus(order, status)" class="min-h-10 border border-[var(--line-strong)] px-4 text-sm font-semibold hover:border-[var(--gold)]">{{ statusLabel(status) }}</button> }</div>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

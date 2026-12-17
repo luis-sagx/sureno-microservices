@@ -1,0 +1,44 @@
+{
+  "/api/auth": {
+    "target": "http://auth:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/auth": "" }
+  },
+  "/api/catalog": {
+    "target": "http://catalog:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/catalog": "/catalog" }
+  },
+  "/api/prices": {
+    "target": "http://prices:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/prices": "/prices" }
+  },
+  "/api/orders": {
+    "target": "http://orders:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/orders": "/orders" }
+  },
+  "/api/recommendations": {
+    "target": "http://recommendations:8000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/recommendations": "/recommendations" }
+  },
+  "/api/cocktails": {
+    "target": "http://cocktails:8000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/cocktails": "/cocktails" }
+  },
+  "/api/chatbot": {
+    "target": "http://chatbot:8000",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api/chatbot": "/chatbot" }
+  }
+}

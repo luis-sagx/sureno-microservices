@@ -9,6 +9,11 @@ const serviceDatabases = [
     username: 'cocktails_app',
     password: process.env.COCKTAILS_DB_PASSWORD,
   },
+  {
+    database: 'chatbot_db',
+    username: 'chatbot_app',
+    password: process.env.CHATBOT_DB_PASSWORD,
+  },
 ];
 
 for (const service of serviceDatabases) {

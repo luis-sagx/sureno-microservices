@@ -1,0 +1,82 @@
+<section class="mx-auto w-[calc(100%-2rem)] max-w-[1120px] py-[clamp(3rem,8vw,5rem)]">
+  <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Administración</p>
+  <h1 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2.6rem,7vw,4.5rem)] leading-[0.95]">Contenido y sugerencias</h1>
+
+  @if (auth.restoring()) { <p class="mt-8 text-[var(--muted)]" role="status">Verificando sesión…</p> }
+  @else if (!isAdmin()) {
+    <div class="mt-8 border border-[var(--line)] bg-[var(--surface)] p-6">
+      <p class="m-0 text-[var(--muted)]">Inicia sesión con una cuenta administradora para gestionar recetas, reglas de recomendación y preguntas frecuentes.</p>
+      <a routerLink="/login" class="mt-4 inline-flex min-h-11 items-center border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d] no-underline">Iniciar sesión</a>
+    </div>
+  }
+  @else {
+    <div class="mt-8 flex flex-wrap gap-2 border-b border-[var(--line)] pb-4" role="tablist" aria-label="Contenido administrable">
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'recommendations'" (click)="selectTab('recommendations')" class="min-h-11 border px-4 text-sm font-bold" [style.border-color]="tab() === 'recommendations' ? 'var(--gold)' : 'var(--line)'" [style.background-color]="tab() === 'recommendations' ? 'var(--gold)' : 'var(--surface)'">Recomendaciones</button>
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'cocktails'" (click)="selectTab('cocktails')" class="min-h-11 border px-4 text-sm font-bold" [style.border-color]="tab() === 'cocktails' ? 'var(--gold)' : 'var(--line)'" [style.background-color]="tab() === 'cocktails' ? 'var(--gold)' : 'var(--surface)'">Cócteles</button>
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'faqs'" (click)="selectTab('faqs')" class="min-h-11 border px-4 text-sm font-bold" [style.border-color]="tab() === 'faqs' ? 'var(--gold)' : 'var(--line)'" [style.background-color]="tab() === 'faqs' ? 'var(--gold)' : 'var(--surface)'">Chatbot y FAQ</button>
+    </div>
+    @if (error()) { <p class="mt-5 border-l-2 border-[var(--error)] bg-[var(--surface)] p-4 text-[var(--error)]" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="mt-5 border-l-2 border-[var(--gold)] bg-[var(--surface)] p-4" role="status">{{ notice() }}</p> }
+
+    @if (tab() === 'recommendations') {
+      <div class="mt-7 grid gap-7 lg:grid-cols-[0.8fr_1.2fr]">
+        <section>
+          <div class="flex items-center justify-between gap-3"><h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">Reglas por evento</h2><button type="button" class="text-sm font-bold text-[var(--gold)]" (click)="newRule()">Nueva</button></div>
+          <div class="mt-4 grid gap-2">
+            @for (rule of rules(); track rule.id) {
+              <article class="flex items-center justify-between gap-3 border border-[var(--line)] bg-[var(--surface)] p-3">
+                <button type="button" class="min-w-0 flex-1 text-left" (click)="selectRule(rule)"><strong class="block">{{ rule.label }}</strong><span class="text-xs text-[var(--muted)]">{{ rule.event }} · {{ rule.active ? 'Activa' : 'Inactiva' }}</span></button>
+                <button type="button" class="text-xs" [style.color]="rule.active ? 'var(--error)' : 'var(--gold)'" (click)="toggleRule(rule)">{{ rule.active ? 'Desactivar' : 'Activar' }}</button>
+              </article>
+            }
+          </div>
+        </section>
+        <form class="grid gap-4 border border-[var(--line)] bg-[var(--surface)] p-5 md:p-7" (ngSubmit)="saveRule()">
+          <h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">{{ selectedRuleId ? 'Editar regla' : 'Crear regla' }}</h2>
+          <label class="grid gap-2 text-sm font-semibold">Evento (slug)<input name="ruleEvent" [(ngModel)]="ruleEvent" required placeholder="reunion" class="min-h-11 border border-[var(--line-strong)] bg-[var(--background)] px-3" /></label>
+          <label class="grid gap-2 text-sm font-semibold">Nombre visible<input name="ruleLabel" [(ngModel)]="ruleLabel" required placeholder="Reunión" class="min-h-11 border border-[var(--line-strong)] bg-[var(--background)] px-3" /></label>
+          <label class="grid gap-2 text-sm font-semibold">Categorías que prioriza <span class="font-normal text-[var(--muted)]">Sin selección, la regla considera todas las categorías.</span>
+            <select name="ruleCategoryIds" multiple [(ngModel)]="ruleCategoryIds" class="min-h-36 border border-[var(--line-strong)] bg-[var(--background)] p-2">@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.nombre }}</option> }</select>
+          </label>
+          <label class="grid gap-2 text-sm font-semibold">Máximo de productos<input name="ruleMaxProducts" type="number" min="1" max="8" [(ngModel)]="ruleMaxProducts" required class="min-h-11 border border-[var(--line-strong)] bg-[var(--background)] px-3" /></label>
+          <div class="flex flex-wrap gap-3"><button type="submit" [disabled]="busy()" class="min-h-11 border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d]">{{ busy() ? 'Guardando…' : 'Guardar regla' }}</button>@if (selectedRuleId) { <button type="button" class="min-h-11 border border-[var(--line-strong)] px-5" (click)="newRule()">Cancelar edición</button> }</div>
+        </form>
+      </div>
+    }
+
+    @if (tab() === 'cocktails') {
+      <div class="mt-7 grid gap-7 lg:grid-cols-[0.8fr_1.2fr]">
+        <section>
+          <div class="flex items-center justify-between gap-3"><h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">Recetas</h2><button type="button" class="text-sm font-bold text-[var(--gold)]" (click)="newRecipe()">Nueva</button></div>
+          <div class="mt-4 grid gap-2">@for (recipe of recipes(); track recipe.id) { <article class="flex items-center justify-between gap-3 border border-[var(--line)] bg-[var(--surface)] p-3"><button type="button" class="min-w-0 flex-1 text-left" (click)="selectRecipe(recipe)"><strong class="block">{{ recipe.name }}</strong><span class="text-xs text-[var(--muted)]">{{ recipe.active ? 'Publicada' : 'Desactivada' }}</span></button><button type="button" class="text-xs text-[var(--gold)]" (click)="toggleRecipe(recipe)">{{ recipe.active ? 'Ocultar' : 'Publicar' }}</button></article> }</div>
+        </section>
+        <form class="grid gap-4 border border-[var(--line)] bg-[var(--surface)] p-5 md:p-7" (ngSubmit)="saveRecipe()">
+          <h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">{{ selectedRecipeId ? 'Editar receta' : 'Crear receta' }}</h2>
+          <label class="grid gap-2 text-sm font-semibold">Nombre<input name="recipeName" [(ngModel)]="recipeName" required maxlength="120" class="min-h-11 border border-[var(--line-strong)] bg-[var(--background)] px-3" /></label>
+          <label class="grid gap-2 text-sm font-semibold">Descripción<textarea name="recipeDescription" [(ngModel)]="recipeDescription" rows="2" class="border border-[var(--line-strong)] bg-[var(--background)] p-3"></textarea></label>
+          <label class="grid gap-2 text-sm font-semibold">Ingredientes <span class="font-normal text-[var(--muted)]">Un ingrediente por línea.</span><textarea name="recipeIngredients" [(ngModel)]="recipeIngredients" required rows="4" class="border border-[var(--line-strong)] bg-[var(--background)] p-3"></textarea></label>
+          <label class="grid gap-2 text-sm font-semibold">Preparación <span class="font-normal text-[var(--muted)]">Un paso por línea.</span><textarea name="recipePreparation" [(ngModel)]="recipePreparation" required rows="4" class="border border-[var(--line-strong)] bg-[var(--background)] p-3"></textarea></label>
+          <label class="grid gap-2 text-sm font-semibold">Productos relacionados <span class="font-normal text-[var(--muted)]">Elige uno o varios productos del catálogo.</span><select name="recipeProducts" multiple required [(ngModel)]="recipeProductIds" class="min-h-40 border border-[var(--line-strong)] bg-[var(--background)] p-2">@for (product of products(); track product.id) { <option [value]="product.id">{{ product.nombre }}</option> }</select></label>
+          <div class="flex flex-wrap gap-3"><button type="submit" [disabled]="busy()" class="min-h-11 border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d]">{{ busy() ? 'Guardando…' : 'Guardar receta' }}</button>@if (selectedRecipeId) { <button type="button" class="min-h-11 border border-[var(--line-strong)] px-5" (click)="newRecipe()">Cancelar edición</button> }</div>
+        </form>
+      </div>
+    }
+
+    @if (tab() === 'faqs') {
+      <div class="mt-7 grid gap-7 lg:grid-cols-[0.8fr_1.2fr]">
+        <section>
+          <div class="flex items-center justify-between gap-3"><h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">Preguntas</h2><button type="button" class="text-sm font-bold text-[var(--gold)]" (click)="newFAQ()">Nueva</button></div>
+          <div class="mt-4 grid gap-2">@for (faq of faqs(); track faq.id) { <article class="flex items-center justify-between gap-3 border border-[var(--line)] bg-[var(--surface)] p-3"><button type="button" class="min-w-0 flex-1 text-left" (click)="selectFAQ(faq)"><strong class="block truncate">{{ faq.question }}</strong><span class="text-xs text-[var(--muted)]">{{ faq.active ? 'Publicada' : 'Desactivada' }}</span></button><button type="button" class="text-xs text-[var(--gold)]" (click)="toggleFAQ(faq)">{{ faq.active ? 'Ocultar' : 'Publicar' }}</button></article> }</div>
+        </section>
+        <form class="grid gap-4 border border-[var(--line)] bg-[var(--surface)] p-5 md:p-7" (ngSubmit)="saveFAQ()">
+          <h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">{{ selectedFAQId ? 'Editar pregunta' : 'Crear pregunta' }}</h2>
+          <label class="grid gap-2 text-sm font-semibold">Pregunta<input name="faqQuestion" [(ngModel)]="faqQuestion" required maxlength="300" class="min-h-11 border border-[var(--line-strong)] bg-[var(--background)] px-3" /></label>
+          <label class="grid gap-2 text-sm font-semibold">Respuesta<textarea name="faqAnswer" [(ngModel)]="faqAnswer" required maxlength="1500" rows="4" class="border border-[var(--line-strong)] bg-[var(--background)] p-3"></textarea></label>
+          <label class="grid gap-2 text-sm font-semibold">Palabras clave <span class="font-normal text-[var(--muted)]">Sepáralas con coma.</span><input name="faqKeywords" [(ngModel)]="faqKeywords" class="min-h-11 border border-[var(--line-strong)] bg-[var(--background)] px-3" /></label>
+          <label class="grid gap-2 text-sm font-semibold">Categoría<input name="faqCategory" [(ngModel)]="faqCategory" class="min-h-11 border border-[var(--line-strong)] bg-[var(--background)] px-3" /></label>
+          <div class="flex flex-wrap gap-3"><button type="submit" [disabled]="busy()" class="min-h-11 border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d]">{{ busy() ? 'Guardando…' : 'Guardar pregunta' }}</button>@if (selectedFAQId) { <button type="button" class="min-h-11 border border-[var(--line-strong)] px-5" (click)="newFAQ()">Cancelar edición</button> }</div>
+        </form>
+      </div>
+    }
+  }
+</section>

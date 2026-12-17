@@ -2,9 +2,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { ThemeService } from '../theme.service';
+import { ChatbotWidgetComponent } from '../../features/chatbot/components/chatbot-widget.component';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ChatbotWidgetComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
