@@ -8,6 +8,7 @@ class FakeRepository:
     def __init__(self):
         self.created = None
         self.seeded = None
+        self.refreshed = []
 
     def list_recipes(self, product_id=None, include_inactive=False):
         return [{"id": "recipe-1", "name": "Mojito", "related_product_ids": ["product-1"]}]
@@ -24,6 +25,9 @@ class FakeRepository:
 
     def seed_if_empty(self, recipes):
         self.seeded = recipes
+
+    def refresh_seeded_preparation(self, name, previous, replacement):
+        self.refreshed.append((name, previous, replacement))
 
 
 class FakeCatalog:
@@ -78,6 +82,8 @@ def test_application_seeds_default_recipes_from_catalog_when_repository_is_empty
 
     assert len(repository.seeded) == 3
     assert repository.seeded[0]["related_product_ids"] == ["product-cana"]
+    assert [name for name, _, _ in repository.refreshed] == ["Blue Citrus", "Ron Oro con cítricos"]
+    assert all(len(previous) == 3 and len(replacement) >= 5 for _, previous, replacement in repository.refreshed)
 
 
 def test_health_recipe_detail_admin_listing_updates_and_activation():

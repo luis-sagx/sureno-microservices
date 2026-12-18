@@ -1,13 +1,69 @@
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 
 from app.application.ports import CatalogPort, PricingPort, RuleRepository, rule_from_record
-from app.domain.rules import RecommendationCandidate, build_recommendation
+from app.domain.rules import Recommendation, RecommendationCandidate, RecommendationStrategy, build_recommendation
 from app.infrastructure.http_clients import CatalogHttpClient, PricingHttpClient, SessionHttpClient
 from app.infrastructure.mongo import MongoRuleRepository
+
+
+PresentationType = Literal["UNIDAD", "CAJA"]
+PRESENTATION_LABELS = {"UNIDAD": "unidad", "CAJA": "caja"}
+
+
+def describe_item(
+    item: RecommendationCandidate,
+    preferred_category_id: str | None,
+    presentation_type: PresentationType | None,
+) -> str:
+    reason = "Disponible dentro de tu presupuesto para este evento."
+    if item.category_id == preferred_category_id:
+        reason += " Es de tu categoría preferida."
+    if presentation_type and item.presentation_type == presentation_type:
+        reason += f" Disponible por {PRESENTATION_LABELS[presentation_type]}, como prefieres."
+    return reason
+
+
+def describe_order(
+    result: Recommendation,
+    event_label: str,
+    preferred_category_id: str | None,
+    presentation_type: PresentationType | None,
+    target_bottles: int | None,
+    strategy: RecommendationStrategy,
+) -> dict[str, str] | None:
+    items = result.items
+    if not items:
+        return None
+    reason = f"Productos disponibles para {event_label} dentro de tu presupuesto."
+    if target_bottles is not None:
+        count = result.total_bottles
+        if count < target_bottles:
+            reason += f" Con este presupuesto la mejor opción cubre {count} de {target_bottles} botellas."
+        elif count > target_bottles:
+            reason += f" Incluye {count} botellas para una meta de {target_bottles} por las presentaciones disponibles."
+        else:
+            label = "botella" if target_bottles == 1 else "botellas"
+            reason += f" Alcanza tu meta de {target_bottles} {label}."
+        if strategy == "variedad" and len({item.product_id for item in items}) > 1:
+            reason += " Combina distintos productos dentro de tu presupuesto."
+    missing_preference = False
+    if preferred_category_id:
+        if any(item.category_id == preferred_category_id for item in items):
+            reason += " Incluye tu categoría preferida."
+        else:
+            missing_preference = True
+    if presentation_type:
+        matches = sum(item.presentation_type == presentation_type for item in items)
+        if matches:
+            reason += f" Incluye opciones por {PRESENTATION_LABELS[presentation_type]}, como prefieres."
+        missing_preference = missing_preference or matches < len(items)
+    if missing_preference:
+        reason += " Incluye alternativas disponibles donde no se pudo aplicar una preferencia."
+    return {"title": "Mejor pedido para tu evento", "reason": reason}
 
 
 class RecommendationRuleBody(BaseModel):
@@ -51,6 +107,10 @@ def create_app(
         event: Annotated[str, Query(min_length=2, max_length=80)],
         budget: Annotated[Decimal, Query(gt=0, max_digits=10, decimal_places=2)],
         cookie: Annotated[str | None, Header(alias="cookie")] = None,
+        preferred_category_id: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+        presentation_type: PresentationType | None = None,
+        target_bottles: Annotated[int | None, Query(ge=1, le=99)] = None,
+        strategy: RecommendationStrategy = "ahorro",
     ) -> dict:
         rule_record = rules.find_rule(event)
         if not rule_record:
@@ -85,27 +145,47 @@ def create_app(
                     presentation_type=presentation["tipo"],
                     amount=Decimal(str(quote["final_amount"])),
                     available=bool(product.get("disponible")),
+                    segment=quote.get("segmento"),
+                    units_per_presentation=presentation.get("unidades_por_presentacion", 1),
                 )
             )
-        result = build_recommendation(candidates, rule, budget)
+        result = build_recommendation(
+            candidates,
+            rule,
+            budget,
+            preferred_category_id=preferred_category_id,
+            presentation_type=presentation_type,
+            target_bottles=target_bottles,
+            strategy=strategy,
+        )
         return {
             "event": rule.event,
             "budget": f"{budget:.2f}",
             "items": [
                 {
-                    "product_id": item.product_id,
-                    "name": item.name,
-                    "category_id": item.category_id,
-                    "presentation_id": item.presentation_id,
-                    "presentation_type": item.presentation_type,
-                    "amount": f"{item.amount:.2f}",
-                    "reason": f"Producto relacionado con {rule.event} dentro de tu presupuesto.",
+                    "product_id": line.candidate.product_id,
+                    "name": line.candidate.name,
+                    "category_id": line.candidate.category_id,
+                    "presentation_id": line.candidate.presentation_id,
+                    "presentation_type": line.candidate.presentation_type,
+                    "amount": f"{line.candidate.amount:.2f}",
+                    "quantity": line.quantity,
+                    "units_per_presentation": line.candidate.units_per_presentation,
+                    "line_total": f"{line.total:.2f}",
+                    "reason": describe_item(line.candidate, preferred_category_id, presentation_type),
                 }
-                for item in result.items
+                for line in result.lines
             ],
             "total": f"{result.total:.2f}",
             "remaining_budget": f"{result.remaining_budget:.2f}",
-            "message": None if result.items else "No encontramos productos dentro de ese presupuesto. Prueba con otro monto o evento.",
+            "target_bottles": target_bottles,
+            "total_bottles": result.total_bottles,
+            "strategy": strategy if target_bottles is not None else None,
+            "best_order": describe_order(
+                result, rule_record.get("label", rule.event), preferred_category_id, presentation_type,
+                target_bottles, strategy,
+            ),
+            "message": None if result.lines else "No encontramos productos dentro de ese presupuesto. Prueba con otro monto o evento.",
         }
 
     @app.get("/recommendations/admin/rules")

@@ -33,6 +33,9 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         try:
+            for recipe in DEFAULT_RECIPES:
+                if previous := recipe.get("previous_preparation"):
+                    recipes.refresh_seeded_preparation(recipe["name"], previous, recipe["preparation"])
             product_ids = catalog_client.product_ids_by_name(
                 [recipe["product_name"] for recipe in DEFAULT_RECIPES]
             )

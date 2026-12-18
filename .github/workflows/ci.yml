@@ -14,7 +14,8 @@ jobs:
     name: ${{ matrix.service }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
+      max-parallel: 1
       matrix:
         service: [ms-auth, ms-catalog, ms-price]
     defaults:
@@ -52,7 +53,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - name: Checkout
+      - name: Check out source code
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -65,27 +66,51 @@ jobs:
         with:
           version: 10
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
+      - name: Check code style
         run: pnpm run lint
 
-      - name: Test
+      - name: Run microservice tests
         run: pnpm test
 
-      - name: Build
+      - name: Build microservice
         run: pnpm run build
 
+  recommendations:
+    needs: microservices
+    name: ms-recommendations
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ms-recommendations
+    steps:
+      - name: Check out source code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 and uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+          python-version: "3.12"
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Test recommendation rules and API
+        run: uv run --no-sync pytest
+
   frontend:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: recommendations
     name: Frontend
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
     steps:
-      - name: Checkout
+      - name: Check out source code
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -98,21 +123,26 @@ jobs:
         with:
           version: 11.9.0
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Test
+      - name: Run frontend tests
         run: pnpm test --watch=false
 
-      - name: Build
+      - name: Build frontend
         run: pnpm run build
 
   infrastructure:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: frontend
+    if: >-
+      ${{ !cancelled() && (
+        (github.event_name == 'push' && needs.frontend.result == 'skipped') ||
+        (github.event_name == 'workflow_dispatch' && needs.frontend.result == 'success')
+      ) }}
     name: Infrastructure checks
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Check out source code
         uses: actions/checkout@v4
 
       - name: Set up Node.js

@@ -1,13 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ChatbotApiService } from '../data-access/chatbot-api.service';
 import { ChatAnswer } from '../models/faq.models';
 
 @Component({
   selector: 'app-chatbot-widget',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './chatbot-widget.component.html',
 })
 export class ChatbotWidgetComponent {

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { RecommendationEvent, RecommendationResult, RecommendationRule, RecommendationRuleInput } from '../models/recommendation.models';
+import { RecommendationEvent, RecommendationPreferences, RecommendationResult, RecommendationRule, RecommendationRuleInput } from '../models/recommendation.models';
 
 const API = '/api/recommendations';
 
@@ -13,8 +13,12 @@ export class RecommendationsApiService {
     return this.http.get<RecommendationEvent[]>(`${API}/events`);
   }
 
-  recommend(event: string, budget: number): Observable<RecommendationResult> {
-    const params = new HttpParams().set('event', event).set('budget', budget.toFixed(2));
+  recommend(event: string, budget: number, preferences: RecommendationPreferences = {}): Observable<RecommendationResult> {
+    let params = new HttpParams().set('event', event).set('budget', budget.toFixed(2));
+    if (preferences.preferred_category_id) params = params.set('preferred_category_id', preferences.preferred_category_id);
+    if (preferences.presentation_type) params = params.set('presentation_type', preferences.presentation_type);
+    if (preferences.target_bottles !== undefined) params = params.set('target_bottles', preferences.target_bottles);
+    if (preferences.strategy) params = params.set('strategy', preferences.strategy);
     return this.http.get<RecommendationResult>(API, { params });
   }
 
