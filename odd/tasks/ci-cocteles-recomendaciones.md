@@ -35,3 +35,14 @@ Alcance autorizado: rutas y presentación públicas del frontend, recetas editor
 - [x] T9. Unificar la escala de los títulos y quitar Ayuda de la navegación principal. Ruta delegada por mapeo y edición de estilos, páginas y navegación. Cinco fallos esperados al inicio y 21 pruebas aprobadas tras el refactor. El enlace directo a `/ayuda` quedó en el footer. La plantilla de Cócteles aplica el estilo en T8. Commit `7ee6848`.
 
 Verificación conjunta: 114 pruebas en 25 archivos, compilación de servidor y navegador, y comprobación del HTML SSR para las cuatro URLs directas de recetas editoriales, fotos, ingredientes, preparación, videos, títulos y navegación. Pendientes la ejecución de CI tras publicación y la visualización con los servicios desplegados. Siguiente paso: el usuario publica la rama cuando lo decida.
+
+## Espaciado, búsqueda y preparación de cócteles
+
+El usuario pidió acercar el espacio antes de los títulos de Recomendaciones y Cócteles al del Catálogo, sumar una forma de encontrar recetas y detallar la preparación de los seis cócteles visibles. Entrega `single-pr` en la misma rama. Previsión adicional: 300–390 líneas de código y pruebas. Resultado: 217 líneas en dos commits de implementación. El espejo de Engram sigue pendiente por el bloqueo de escritura local.
+
+TDD activo por AGENTS.md. Frontend desde `frontend`: `pnpm test --watch=false` y `pnpm run build`. Backend desde `ms-cocktails`: `uv run --locked pytest`.
+
+- [x] T10. Alinear el inicio de Recomendaciones y Cócteles con Catálogo y buscar por nombre, descripción o ingredientes. Ruta delegada por mapeo y edición de dos vistas, lógica de filtrado y pruebas. Un fallo esperado y dos pruebas enfocadas aprobadas tras el refactor, con cobertura de tildes, mayúsculas, búsqueda vacía, limpieza y enlaces. Commit `27c7b98`.
+- [x] T11. Ampliar a seis pasos las cuatro recetas editoriales y las de Blue Citrus y Ron Oro con cítricos. Ruta delegada por mapeo y edición de datos, inicialización y pruebas. Cuatro fallos esperados en Angular y tres en Python. Pasaron siete pruebas enfocadas en Angular y las 29 de `ms-cocktails` con dependencias fijadas. La actualización idempotente y la preservación de ediciones administrativas se verificaron con un doble de Mongo. Persiste una advertencia de deprecación de Starlette/httpx. Commit `bed6a37`.
+
+Verificación conjunta: 119 pruebas de frontend, compilación y comprobación del HTML SSR de las cuatro recetas editoriales, el buscador y el espacio superior. Pendientes la ejecución de CI y la observación de la actualización con Mongo desplegado. Siguiente paso: el usuario publica la rama cuando lo decida.
