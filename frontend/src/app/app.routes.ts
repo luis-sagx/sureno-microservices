@@ -27,6 +27,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/cocktails/pages/cocktails.page').then((module) => module.CocktailsPage),
   },
   {
+    path: 'cocteles/receta/:id',
+    loadComponent: () =>
+      import('./features/cocktails/pages/cocktail-detail.page').then((module) => module.CocktailDetailPage),
+  },
+  {
     path: 'ayuda',
     loadComponent: () => import('./features/chatbot/pages/chatbot.page').then((module) => module.ChatbotPage),
   },

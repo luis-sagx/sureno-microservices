@@ -1,0 +1,68 @@
+<section class="min-h-[60vh] pt-6 pb-[clamp(4rem,8vw,7rem)] bg-[var(--background)]">
+  <div class="page-container">
+    <a routerLink="/cocteles"
+      class="mb-6 inline-flex items-center gap-2 text-[var(--muted)] text-xs font-bold tracking-wider uppercase no-underline hover:text-[var(--gold)] focus-visible:underline">
+      <span aria-hidden="true">←</span> Volver a cócteles
+    </a>
+
+    @if (state().loading) {
+      <div class="grid min-h-64 place-items-center border border-[var(--line)] p-6 text-[var(--muted)]" role="status">
+        Cargando receta…
+      </div>
+    } @else if (state().error; as error) {
+      <div class="grid min-h-64 place-items-center border border-[var(--line)] p-6 text-center" role="alert">
+        <h1 class="section-title page-title">{{ error }}</h1>
+      </div>
+    } @else if (state().detail; as item) {
+      <article class="grid items-start gap-8 lg:gap-12" [class]="item.photo ? 'lg:grid-cols-2' : 'max-w-3xl'"
+        aria-labelledby="cocktail-title">
+        @if (item.photo) {
+          <img [src]="item.photo" [alt]="item.recipe.name" width="900" height="1200" fetchpriority="high"
+            class="block h-[clamp(20rem,62vw,40rem)] w-full rounded-xl border border-[var(--line)] object-cover object-center" />
+        }
+
+        <div>
+          <h1 id="cocktail-title" class="section-title page-title">{{ item.recipe.name }}</h1>
+          @if (item.recipe.description) {
+            <p class="mt-4 leading-7 text-[var(--muted)]">{{ item.recipe.description }}</p>
+          }
+          <section class="mt-7 border-t border-[var(--line)] pt-5">
+            <h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">Ingredientes</h2>
+            <ul class="mt-3 grid list-disc gap-1 pl-5 leading-7 text-[var(--muted)]">
+              @for (ingredient of item.recipe.ingredients; track $index) {
+                <li>{{ ingredient }}</li>
+              }
+            </ul>
+          </section>
+          <section class="mt-6 border-t border-[var(--line)] pt-5">
+            <h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">Preparación</h2>
+            <ol class="mt-3 grid list-decimal gap-2 pl-5 leading-7 text-[var(--muted)]">
+              @for (step of item.recipe.preparation; track $index) {
+                <li>{{ step }}</li>
+              }
+            </ol>
+          </section>
+          @if (item.recipe.related_product_ids.length) {
+            <section class="mt-6 border-t border-[var(--line)] pt-5">
+              <h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">Productos relacionados</h2>
+              <ul class="mt-3 grid list-disc gap-2 pl-5">
+                @for (id of item.recipe.related_product_ids; track id) {
+                  @if (item.products[id]; as product) {
+                    <li><a [routerLink]="['/catalogo/producto', product.id]" class="text-[var(--gold)]">{{ product.nombre }}</a></li>
+                  } @else if (item.products[id] === null) {
+                    <li class="text-[var(--muted)]">Producto no disponible</li>
+                  }
+                }
+              </ul>
+            </section>
+          }
+          @if (item.video) {
+            <a [href]="item.video" target="_blank" rel="noopener noreferrer" class="button-secondary mt-6 inline-flex gap-2">
+              Ver video en TikTok <span aria-hidden="true">↗</span>
+            </a>
+          }
+        </div>
+      </article>
+    }
+  </div>
+</section>
