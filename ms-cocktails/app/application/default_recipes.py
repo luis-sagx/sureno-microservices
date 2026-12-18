@@ -15,10 +15,18 @@ DEFAULT_RECIPES = (
         "description": "Vodka con naranja y limón, servido bien frío.",
         "product_name": "Blue Vodka",
         "ingredients": ["50 ml de Blue Vodka", "100 ml de jugo de naranja", "15 ml de jugo de limón", "Hielo", "Rodaja de naranja"],
-        "preparation": [
+        "previous_preparation": [
             "Llena un vaso alto con hielo.",
             "Vierte el Blue Vodka y los jugos de naranja y limón.",
             "Mezcla suavemente y decora con una rodaja de naranja.",
+        ],
+        "preparation": [
+            "Enfría un vaso alto en la nevera durante unos minutos.",
+            "Mide los jugos de naranja y limón por separado y retira las semillas si los acabas de exprimir.",
+            "Llena el vaso con hielo hasta tres cuartos de su capacidad.",
+            "Vierte los 50 ml de Blue Vodka sobre el hielo y añade el jugo de naranja.",
+            "Agrega el jugo de limón y remueve suavemente con una cuchara larga desde el fondo.",
+            "Coloca la rodaja de naranja en el borde del vaso y sirve de inmediato.",
         ],
     },
     {
@@ -26,10 +34,18 @@ DEFAULT_RECIPES = (
         "description": "Una mezcla sencilla de ron, limón y soda para compartir.",
         "product_name": "Ron Oro",
         "ingredients": ["50 ml de Ron Oro", "15 ml de jugo de limón", "120 ml de agua con gas", "Hielo", "Gajo de limón"],
-        "preparation": [
+        "previous_preparation": [
             "Coloca hielo en un vaso alto.",
             "Añade el Ron Oro y el jugo de limón.",
             "Completa con agua con gas, mezcla y sirve con limón.",
+        ],
+        "preparation": [
+            "Enfría un vaso alto y mantén el agua con gas en la nevera hasta que la necesites.",
+            "Corta un gajo de limón para decorar y mide 15 ml de jugo sin semillas.",
+            "Llena el vaso con hielo y vierte los 50 ml de Ron Oro.",
+            "Añade el jugo de limón y remueve con una cuchara para repartirlo.",
+            "Vierte el agua con gas despacio por la pared del vaso y mezcla una sola vez.",
+            "Coloca el gajo de limón en el borde del vaso y sirve mientras conserva las burbujas.",
         ],
     },
 )

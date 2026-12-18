@@ -22,6 +22,9 @@ class Collection:
     def update_one(self, query, update):
         document = self.find_one(query)
         if document: document.update(update.get("$set", {}))
+    def update_many(self, query, update):
+        for document in self.find(query):
+            document.update(update.get("$set", {}))
     def count_documents(self, _query): return len(self.documents)
     def insert_many(self, documents): self.documents.extend({**d, "_id": ObjectId()} for d in documents)
 
@@ -62,3 +65,33 @@ def test_recipe_repository_serialization_and_empty_seed():
     repository._indexes_ready = False
     repository.seed_if_empty([])
     assert repository.recipes.documents == []
+
+
+def test_refresh_seeded_preparation_only_updates_exact_untouched_seed(monkeypatch):
+    monkeypatch.setattr(mongo, "MongoClient", Client)
+    repository = mongo.MongoRecipeRepository(database="test")
+    original = ["Mezcla y sirve."]
+    expanded = ["Enfría el vaso.", "Mezcla los ingredientes.", "Sirve."]
+    seed = {
+        "name": "Blue Citrus", "created_by": "system-seed", "updated_by": "system-seed",
+        "preparation": original, "ingredients": ["Blue Vodka"], "related_product_ids": ["product-vodka"],
+    }
+    repository.seed_if_empty([
+        {**seed, "active": False},
+        {**seed, "updated_by": "admin", "active": True},
+        {**seed, "created_by": "admin", "active": True},
+        {**seed, "preparation": ["Preparación personalizada."], "active": True},
+        {**seed, "name": "Otro cóctel", "active": True},
+    ])
+    original_rows = [document.copy() for document in repository.recipes.documents]
+
+    repository.refresh_seeded_preparation("Blue Citrus", original, expanded)
+    refreshed = [document.copy() for document in repository.recipes.documents]
+    repository.refresh_seeded_preparation("Blue Citrus", original, expanded)
+
+    assert refreshed[0]["preparation"] == expanded
+    assert {key: value for key, value in refreshed[0].items() if key not in {"preparation", "updated_at"}} == {
+        key: value for key, value in original_rows[0].items() if key not in {"preparation", "updated_at"}
+    }
+    assert refreshed[1:] == original_rows[1:]
+    assert repository.recipes.documents == refreshed

@@ -15,6 +15,7 @@ def test_default_recipes_link_real_catalog_products_and_include_complete_instruc
     ]
     assert all(recipe["ingredients"] and recipe["preparation"] for recipe in recipes)
     assert recipes[0]["related_product_ids"] == ["product-cana"]
+    assert all(len(recipe["preparation"]) >= 5 for recipe in recipes[1:])
 
 
 def test_default_recipes_skips_products_missing_from_catalog():

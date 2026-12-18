@@ -66,6 +66,18 @@ class MongoRecipeRepository:
             [{**recipe, "created_at": now, "updated_at": now} for recipe in recipes]
         )
 
+    def refresh_seeded_preparation(self, name: str, previous: list[str], replacement: list[str]) -> None:
+        self._ensure_indexes()
+        self.recipes.update_many(
+            {
+                "name": name,
+                "created_by": "system-seed",
+                "updated_by": "system-seed",
+                "preparation": previous,
+            },
+            {"$set": {"preparation": replacement, "updated_at": datetime.now(UTC)}},
+        )
+
     @staticmethod
     def _serialize(item: dict) -> dict:
         result = {key: value for key, value in item.items() if key != "_id"}

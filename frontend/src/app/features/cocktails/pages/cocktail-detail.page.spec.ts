@@ -71,4 +71,15 @@ describe('Cocktail detail route', () => {
       .toContain('No encontramos esta receta');
     expect(harness.routeNativeElement?.textContent).not.toContain('Caña Sour Sureño');
   });
+
+  it.each(['destornillador', 'cherry', 'daiquiri', 'cuba-libre'])(
+    'renders detailed preparation steps for the original %s recipe', async (id) => {
+      TestBed.overrideProvider(CocktailsApiService, { useValue: { recipes: () => of([]) } });
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(`/cocteles/receta/${id}`);
+
+      const steps = harness.routeNativeElement?.querySelectorAll('ol li');
+      expect(steps?.length).toBeGreaterThanOrEqual(5);
+    },
+  );
 });
