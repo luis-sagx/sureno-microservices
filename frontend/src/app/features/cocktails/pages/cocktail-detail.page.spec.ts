@@ -64,6 +64,7 @@ describe('Cocktail detail route', () => {
 
     await harness.navigateByUrl('/cocteles/receta/blue');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe('Blue Citrus');
+    expect(harness.routeNativeElement?.querySelector('img')?.getAttribute('src')).toBe('/cocteles/blue-citrus.webp');
     expect(harness.routeNativeElement?.querySelector('a[target="_blank"]')).toBeNull();
 
     await harness.navigateByUrl('/cocteles/receta/cana');

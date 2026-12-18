@@ -77,7 +77,8 @@ const cocktailPhotos = new Map([
   ['cherry', '/cocteles/cherry.webp'],
   ['daiquiri', '/cocteles/daiquiri.webp'],
   ['cuba libre', '/cocteles/cuba-libre.webp'],
-  // Añadir aquí las fotos de «blue citrus» y «ron oro con citricos» cuando estén disponibles.
+  ['blue citrus', '/cocteles/blue-citrus.webp'],
+  ['ron oro con citricos', '/cocteles/oro-citrico.webp'],
 ]);
 
 export function cocktailPhoto(name: string): string | undefined {

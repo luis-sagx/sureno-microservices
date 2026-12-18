@@ -51,6 +51,9 @@ describe('CocktailsPage', () => {
     }
     expect(cardNamed('Blue Citrus')?.getAttribute('href')).toBe('/cocteles/receta/vodka-recipe');
     expect(cardNamed('Ron Oro con cítricos')?.getAttribute('href')).toBe('/cocteles/receta/ron');
+    expect(
+      ['Blue Citrus', 'Ron Oro con cítricos'].map((name) => cardNamed(name)?.querySelector('img')?.getAttribute('src')),
+    ).toEqual(['/cocteles/blue-citrus.webp', '/cocteles/oro-citrico.webp']);
     expect(cardNamed('Tropical')?.getAttribute('href')).toBe('/cocteles/receta/tropical');
     expect(host.querySelector('details')).toBeNull();
     expect(host.textContent).not.toContain('Mezcla con hielo');
