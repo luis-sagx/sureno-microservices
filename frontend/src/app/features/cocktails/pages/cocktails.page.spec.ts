@@ -6,7 +6,7 @@ import { CocktailsApiService } from '../data-access/cocktails-api.service';
 import { CocktailsPage } from './cocktails.page';
 
 describe('CocktailsPage', () => {
-  it('links each visible cocktail to its own recipe page and keeps the preparation off the cards', async () => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CocktailsPage],
       providers: [
@@ -22,12 +22,15 @@ describe('CocktailsPage', () => {
             related_product_ids: [], active: true },
           { id: 'cana', name: 'Caña Sour Sureño', ingredients: [], preparation: [],
             related_product_ids: [], active: true },
-          { id: 'tropical', name: 'Tropical', ingredients: [], preparation: [],
+          { id: 'tropical', name: 'Tropical', description: 'Refrescante para el verano',
+            ingredients: ['Hierbabuena'], preparation: [],
             related_product_ids: [], active: true },
         ]) } },
       ],
     }).compileComponents();
+  });
 
+  it('links each visible cocktail to its own recipe page and keeps the preparation off the cards', () => {
     const fixture = TestBed.createComponent(CocktailsPage);
     fixture.detectChanges();
     const host: HTMLElement = fixture.nativeElement;
@@ -52,5 +55,32 @@ describe('CocktailsPage', () => {
     expect(host.querySelector('details')).toBeNull();
     expect(host.textContent).not.toContain('Mezcla con hielo');
     expect(host.textContent).not.toContain('Caña Sour Sureño');
+  });
+
+  it('searches featured and published recipes by name, description, and ingredients', () => {
+    const fixture = TestBed.createComponent(CocktailsPage);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const search = host.querySelector<HTMLInputElement>('input[type="search"]');
+    expect(search).not.toBeNull();
+
+    const matches = (query: string) => {
+      search!.value = query;
+      search!.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      return Array.from(host.querySelectorAll('a[href^="/cocteles/receta/"] h2'), (title) => title.textContent?.trim());
+    };
+
+    expect(matches('  CITRICOS ')).toEqual(['Ron Oro con cítricos']);
+    expect(matches('VERANO')).toEqual(['Tropical']);
+    expect(matches('hierbabuena')).toEqual(['Tropical']);
+    expect(matches('almibar')).toEqual(['Daiquiri']);
+    expect(matches('sin coincidencias')).toEqual([]);
+    expect(host.querySelector('[role="status"]')?.textContent).toContain('No encontramos cócteles');
+
+    host.querySelector<HTMLButtonElement>('button[aria-label="Limpiar búsqueda"]')?.click();
+    fixture.detectChanges();
+    expect(search?.value).toBe('');
+    expect(host.querySelectorAll('a[href^="/cocteles/receta/"]')).toHaveLength(7);
   });
 });

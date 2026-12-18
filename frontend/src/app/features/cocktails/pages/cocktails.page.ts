@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CocktailsApiService } from '../data-access/cocktails-api.service';
-import { cocktailPhoto, featuredCocktails, isPublicRecipe, matchesCocktailName } from '../domain/cocktail-recipes';
+import { cocktailPhoto, featuredCocktails, isPublicRecipe, matchesCocktailName, normalizeName } from '../domain/cocktail-recipes';
 import { Recipe } from '../models/recipe.models';
 
 @Component({
@@ -18,16 +18,32 @@ export class CocktailsPage implements OnInit {
   private readonly recipes = signal<Recipe[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
-  protected readonly cards = computed(() => {
+  protected readonly query = signal('');
+  private readonly allCards = computed(() => {
     const recipes = this.recipes();
-    const featured = featuredCocktails.map(({ id, name, description }) => {
+    const featured = featuredCocktails.map(({ id, name, description, ingredients }) => {
       const published = recipes.find((recipe) => matchesCocktailName(recipe.name, name));
-      return { id, name, description: published?.description || description };
+      return {
+        id,
+        name,
+        description: published?.description || description,
+        ingredients: published?.ingredients ?? ingredients,
+      };
     });
     const remaining = recipes.filter((recipe) => !featured.some((cocktail) => matchesCocktailName(recipe.name, cocktail.name)));
-    return [...featured, ...remaining].map(({ id, name, description }) => ({
-      id, name, description, photo: cocktailPhoto(name),
+    return [...featured, ...remaining].map(({ id, name, description, ingredients }) => ({
+      id,
+      name,
+      description,
+      photo: cocktailPhoto(name),
+      searchText: normalizeName([name, description, ...ingredients].join(' ')),
     }));
+  });
+  protected readonly cards = computed(() => {
+    const query = normalizeName(this.query());
+    if (!query) return this.allCards();
+    const terms = query.split(' ');
+    return this.allCards().filter(({ searchText }) => terms.every((term) => searchText.includes(term)));
   });
 
   ngOnInit() {
