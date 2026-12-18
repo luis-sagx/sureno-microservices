@@ -1,6 +1,8 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, OnInit, PLATFORM_ID, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, PLATFORM_ID, effect, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { OrdersApiService } from '../data-access/orders-api.service';
 import { Cart, CartItem } from '../models/order.models';
@@ -11,32 +13,46 @@ import { Cart, CartItem } from '../models/order.models';
   templateUrl: './cart.page.html',
 })
 export class CartPage implements OnInit {
+  readonly embedded = input(false);
   protected readonly auth = inject(AuthService);
   private readonly api = inject(OrdersApiService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly cart = signal<Cart | null>(null);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
+  readonly mutationPending = this.busy.asReadonly();
   protected readonly error = signal('');
   protected readonly notice = signal('');
-  private loaded = false;
+  private loadedRevision: number | undefined;
+  private loadedUser: string | undefined;
+  private pendingLoad?: Subscription;
 
   private readonly loadAfterSession = effect(() => {
     const user = this.auth.user();
     const restoring = this.auth.restoring();
-    if (this.isBrowser && user && !restoring && !this.loaded) this.load();
+    const revision = this.api.cartRevision();
+    if (this.isBrowser && user && !restoring) {
+      if (this.loadedUser !== user.userId) {
+        this.cart.set(null);
+        this.loadedUser = user.userId;
+        this.loadedRevision = undefined;
+      }
+      if (this.loadedRevision !== revision) this.load(revision);
+    }
   });
 
   ngOnInit() {
-    if (this.isBrowser) this.auth.restoreSession();
+    if (this.isBrowser && !this.embedded()) this.auth.restoreSession();
   }
 
-  protected load() {
-    this.loaded = true;
+  private load(revision: number) {
+    this.pendingLoad?.unsubscribe();
+    this.loadedRevision = revision;
     this.loading.set(true);
     this.error.set('');
-    this.api.cart().subscribe({
+    this.pendingLoad = this.api.cart().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (cart) => { this.cart.set(cart); this.loading.set(false); },
       error: (error) => { this.error.set(this.message(error)); this.loading.set(false); },
     });
@@ -47,7 +63,7 @@ export class CartPage implements OnInit {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) return;
     this.busy.set(true);
     this.api.updateCartItem(item.id, quantity).subscribe({
-      next: () => { this.busy.set(false); this.load(); },
+      next: () => this.busy.set(false),
       error: (error) => { this.busy.set(false); this.error.set(this.message(error)); },
     });
   }
@@ -55,7 +71,7 @@ export class CartPage implements OnInit {
   protected remove(item: CartItem) {
     this.busy.set(true);
     this.api.removeCartItem(item.id).subscribe({
-      next: () => { this.busy.set(false); this.notice.set('Producto retirado del carrito.'); this.load(); },
+      next: () => { this.busy.set(false); this.notice.set('Producto retirado del carrito.'); },
       error: (error) => { this.busy.set(false); this.error.set(this.message(error)); },
     });
   }
