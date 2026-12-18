@@ -58,6 +58,25 @@ describe('App', () => {
     expect(links).not.toContain('/pedidos');
   });
 
+  it('links to frequently asked questions from the footer only', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('nav a[href="/ayuda"]')).toBeNull();
+    expect(compiled.querySelector('footer a[href="/ayuda"]')?.textContent).toContain('Preguntas frecuentes');
+  });
+
+  it.each(['/catalogo', '/recomendaciones', '/ayuda'])('uses the shared page title in %s', async (path) => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl(path);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('main h1.section-title.page-title')).toBeTruthy();
+  });
+
   it('shows orders and sign out in the user menu and signs out when selected', async () => {
     currentUser.set({ userId: 'user-1', username: 'jefferson', roles: ['CUSTOMER'] });
     const fixture = TestBed.createComponent(App);

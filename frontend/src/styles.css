@@ -170,6 +170,10 @@ img {
   line-height: 1.05;
 }
 
+.section-title.page-title {
+  font-size: clamp(2.125rem, 1.5rem + 2.5vw, 3.5rem);
+}
+
 .muted {
   color: var(--muted);
 }

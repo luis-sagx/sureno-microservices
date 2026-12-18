@@ -59,7 +59,6 @@
         >
         <a routerLink="/recomendaciones" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Recomendaciones</a>
         <a routerLink="/cocteles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Cócteles</a>
-        <a routerLink="/ayuda" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Ayuda</a>
         <a routerLink="/carrito" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Carrito</a>
         @if (auth.user()?.roles?.includes('ADMIN')) {
           <a routerLink="/admin/contenido" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Administrar</a>

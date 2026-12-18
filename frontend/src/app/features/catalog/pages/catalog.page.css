@@ -1,6 +1,5 @@
 .catalog-title {
   margin-bottom: clamp(1.5rem, 3vw, 2rem);
-  font-size: clamp(2.125rem, 1.5rem + 2.5vw, 3.5rem);
 }
 
 .catalog-description {

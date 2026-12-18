@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ChatbotApiService } from '../data-access/chatbot-api.service';
 import { ChatbotWidgetComponent } from './chatbot-widget.component';
@@ -14,7 +13,7 @@ describe('ChatbotWidgetComponent', () => {
   async function render() {
     await TestBed.configureTestingModule({
       imports: [ChatbotWidgetComponent],
-      providers: [provideRouter([]), { provide: ChatbotApiService, useValue: api }],
+      providers: [{ provide: ChatbotApiService, useValue: api }],
     }).compileComponents();
     const fixture = TestBed.createComponent(ChatbotWidgetComponent);
     fixture.detectChanges();
@@ -29,6 +28,7 @@ describe('ChatbotWidgetComponent', () => {
 
     expect(element.querySelector('[role="dialog"]')).toBeTruthy();
     expect(element.querySelector('input[name="chatQuestion"]')).toBeTruthy();
+    expect(element.querySelector('a[href="/ayuda"]')).toBeNull();
   });
 
   it('offers one-tap questions for registration, purchasing, and product help', async () => {
