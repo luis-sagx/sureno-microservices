@@ -618,6 +618,7 @@ img {
 }
 
 .site-header .nav-account,
+.site-header .nav-cart,
 .site-header .theme-toggle {
   display: inline-grid;
   width: 44px;
@@ -631,6 +632,7 @@ img {
 }
 
 .site-header .nav-account svg,
+.site-header .nav-cart svg,
 .site-header .theme-toggle svg {
   width: 23px;
   height: 23px;
@@ -642,12 +644,17 @@ img {
 
 .site-header .nav-account:hover,
 .site-header .nav-account.active,
+.site-header .nav-cart:hover,
 .site-header .theme-toggle:hover {
   color: var(--secondary);
 }
 
 .site-header :focus-visible {
   outline-color: var(--secondary);
+}
+
+html:has(.cart-drawer[open]) {
+  overflow: hidden;
 }
 
 .site-footer .footer-column h2 {
@@ -665,6 +672,7 @@ img {
   .site-header .main-navigation a::after,
   .site-footer .footer-column a,
   .site-header .nav-account,
+  .site-header .nav-cart,
   .site-header .theme-toggle {
     transition: none;
   }

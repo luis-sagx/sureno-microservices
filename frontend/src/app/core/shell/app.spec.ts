@@ -1,6 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -8,6 +9,13 @@ import { App } from './app';
 import { routes } from '../../app.routes';
 import { AuthService } from '../auth.service';
 import { AuthUser } from '../session.models';
+import { Cart } from '../../features/orders/models/order.models';
+
+function mockDialogMethods(dialog: HTMLDialogElement) {
+  // jsdom does not implement these modal methods.
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; };
+}
 
 describe('App', () => {
   let currentUser: WritableSignal<AuthUser | null>;
@@ -23,11 +31,13 @@ describe('App', () => {
       imports: [App],
       providers: [
         provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter(routes),
         {
           provide: AuthService,
           useValue: {
             user: currentUser.asReadonly(),
+            restoring: signal(false).asReadonly(),
             restoreSession: vi.fn(),
             logout,
             isApprovedBusiness: () => false,
@@ -54,8 +64,114 @@ describe('App', () => {
     );
     expect(links).toContain('/catalogo');
     expect(links).toContain('/quienes-somos');
-    expect(links).toContain('/carrito');
+    expect(links).not.toContain('/carrito');
+    expect(compiled.querySelector('footer a[href="/carrito"]')).toBeTruthy();
     expect(links).not.toContain('/pedidos');
+  });
+
+  it.each(['button', 'escape', 'backdrop', 'navigation'])(
+    'opens the cart in place and closes it via %s',
+    async (reason) => {
+      const fixture = TestBed.createComponent(App);
+      const router = TestBed.inject(Router);
+      await fixture.whenStable();
+      const compiled = fixture.nativeElement as HTMLElement;
+      const trigger = compiled.querySelector<HTMLButtonElement>(
+        '.header-actions button[aria-label="Abrir carrito"]',
+      );
+      expect(trigger).toBeTruthy();
+      expect(trigger?.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+
+      const dialog = compiled.querySelector<HTMLDialogElement>(
+        'dialog[aria-labelledby="cart-drawer-title"]',
+      )!;
+      expect(dialog.querySelector('app-cart-page')).toBeNull();
+      mockDialogMethods(dialog);
+      const startingUrl = router.url;
+      trigger!.click();
+      await fixture.whenStable();
+
+      expect(router.url).toBe(startingUrl);
+      expect(dialog.open).toBe(true);
+      expect(dialog.querySelector('app-cart-page a[href="/login"]')).toBeTruthy();
+
+      switch (reason) {
+        case 'button':
+          dialog.querySelector<HTMLButtonElement>('button[aria-label="Cerrar carrito"]')!.click();
+          break;
+        case 'escape':
+          dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+          break;
+        case 'backdrop':
+          dialog.click();
+          break;
+        case 'navigation':
+          dialog.querySelector<HTMLAnchorElement>('a[href="/login"]')!.click();
+          break;
+      }
+      await fixture.whenStable();
+
+      expect(dialog.open).toBe(false);
+      expect(dialog.querySelector('app-cart-page')).toBeNull();
+      if (reason === 'navigation') expect(router.url).toBe('/login');
+    },
+  );
+
+  it.each(['/', '/carrito'])('refreshes a reopened cart after an in-flight removal from %s', async (path) => {
+    currentUser.set({ userId: 'user-1', username: 'cliente', roles: ['CUSTOMER'] });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const router = TestBed.inject(Router);
+    const http = TestBed.inject(HttpTestingController);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const dialog = compiled.querySelector('dialog')!;
+    const trigger = compiled.querySelector<HTMLButtonElement>('button[aria-label="Abrir carrito"]')!;
+    const close = dialog.querySelector<HTMLButtonElement>('button[aria-label="Cerrar carrito"]')!;
+    mockDialogMethods(dialog);
+    const cart: Cart = {
+      currency: 'USD',
+      subtotal: '12.00',
+      items: [{
+        id: 'item-1', product_id: 'product-1', product_name: 'Caña Sureña',
+        presentation_id: 'unit-1', presentation_type: 'UNIDAD', units_per_presentation: 1,
+        quantity: 1, unit_price: '12.00', line_total: '12.00', price_configured: true,
+      }],
+    };
+    if (path === '/carrito') {
+      await router.navigateByUrl(path);
+      await fixture.whenStable();
+      http.expectOne({ method: 'GET', url: '/api/orders/cart' }).flush(cart);
+      await fixture.whenStable();
+    }
+
+    trigger.click();
+    await fixture.whenStable();
+    http.expectOne({ method: 'GET', url: '/api/orders/cart' }).flush(cart);
+    await fixture.whenStable();
+    const remove = [...dialog.querySelectorAll('button')].find((button) => button.textContent === 'Quitar')!;
+    remove.click();
+    const removal = http.expectOne({ method: 'DELETE', url: '/api/orders/cart/items/item-1' });
+    close.click();
+    await fixture.whenStable();
+    trigger.click();
+    await fixture.whenStable();
+
+    http.expectNone({ method: 'GET', url: '/api/orders/cart' });
+    removal.flush(null);
+    await fixture.whenStable();
+    const refreshes = http.match({ method: 'GET', url: '/api/orders/cart' });
+    expect(refreshes).toHaveLength(path === '/carrito' ? 2 : 1);
+    for (const refresh of refreshes) {
+      refresh.flush({ currency: 'USD', subtotal: '0.00', items: [] } satisfies Cart);
+    }
+    await fixture.whenStable();
+    expect(dialog.textContent).toContain('Tu carrito está vacío');
+    if (path === '/carrito') {
+      close.click();
+      await fixture.whenStable();
+      expect(compiled.querySelector('main app-cart-page')?.textContent).toContain('Tu carrito está vacío');
+    }
+    http.verify();
   });
 
   it('links to frequently asked questions from the footer only', async () => {

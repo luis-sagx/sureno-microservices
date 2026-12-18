@@ -1,6 +1,8 @@
-<section class="mx-auto w-[calc(100%-2rem)] max-w-[1000px] py-[clamp(3rem,8vw,5rem)]">
-  <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Tu compra</p>
-  <h1 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2.6rem,7vw,4.5rem)] leading-[0.95]">Carrito</h1>
+<section [class]="embedded() ? '' : 'mx-auto w-[calc(100%-2rem)] max-w-[1000px] py-[clamp(3rem,8vw,5rem)]'">
+  @if (!embedded()) {
+    <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Tu compra</p>
+    <h1 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2.6rem,7vw,4.5rem)] leading-[0.95]">Carrito</h1>
+  }
 
   @if (auth.restoring() || loading()) { <p class="mt-8 text-[var(--muted)]" role="status">Cargando carrito…</p> }
   @else if (!auth.user()) {
@@ -14,8 +16,11 @@
     @if (cart()?.items?.length) {
       <div class="mt-8 grid gap-3">
         @for (item of cart()!.items; track item.id) {
-          <article class="grid items-center gap-4 border border-[var(--line)] bg-[var(--surface)] p-4 sm:grid-cols-[1fr_auto_auto_auto]">
-            <div><h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">{{ item.product_name }}</h2><p class="mb-0 mt-2 text-xs text-[var(--muted)]">{{ item.presentation_type === 'CAJA' ? 'Caja completa' : 'Unidad' }} · {{ item.units_per_presentation }} por presentación</p></div>
+          <article
+            class="grid items-center gap-4 border border-[var(--line)] bg-[var(--surface)] p-4"
+            [class]="embedded() ? 'grid-cols-[auto_1fr_auto]' : 'sm:grid-cols-[1fr_auto_auto_auto]'"
+          >
+            <div [class.col-span-full]="embedded()"><h2 class="m-0 font-[family-name:var(--font-display)] text-2xl">{{ item.product_name }}</h2><p class="mb-0 mt-2 text-xs text-[var(--muted)]">{{ item.presentation_type === 'CAJA' ? 'Caja completa' : 'Unidad' }} · {{ item.units_per_presentation }} por presentación</p></div>
             <label class="grid gap-1 text-xs text-[var(--muted)]">Cantidad<input type="number" min="1" max="99" [value]="item.quantity" [disabled]="busy()" (change)="update(item, $any($event.target).value)" class="min-h-10 w-20 border border-[var(--line-strong)] bg-[var(--background)] px-2 text-[var(--paper)]" /></label>
             <div class="text-right">@if (item.price_configured) { <strong>{{ item.line_total | currency:'USD' }}</strong> } @else { <span class="text-xs text-[var(--muted)]">Precio pendiente</span> }</div>
             <button type="button" [disabled]="busy()" (click)="remove(item)" class="min-h-10 text-sm text-[var(--error)]">Quitar</button>
