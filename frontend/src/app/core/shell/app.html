@@ -35,34 +35,38 @@
         [class.is-open]="menuOpen()"
         aria-label="Navegación principal"
       >
-        <a
-          routerLink="/"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          ariaCurrentWhenActive="page"
-          (click)="closeMenu()"
-          >Inicio</a
-        >
-        <a
-          routerLink="/quienes-somos"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          (click)="closeMenu()"
-          >Quiénes somos</a
-        >
-        <a
-          routerLink="/catalogo"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          (click)="closeMenu()"
-          >Catálogo</a
-        >
-        <a routerLink="/recomendaciones" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Recomendaciones</a>
-        <a routerLink="/cocteles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Cócteles</a>
-        <a routerLink="/ayuda" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Ayuda</a>
-        <a routerLink="/carrito" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Carrito</a>
         @if (auth.user()?.roles?.includes('ADMIN')) {
-          <a routerLink="/admin/contenido" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Administrar</a>
+          <a routerLink="/pedidos" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Gestión de pedidos</a>
+          <a routerLink="/admin/productos" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Productos</a>
+          <a routerLink="/admin/revisiones" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Aprobar cuentas</a>
+          <a routerLink="/admin/contenido" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Contenido</a>
+        } @else {
+          <a
+            routerLink="/"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+            >Inicio</a
+          >
+          <a
+            routerLink="/quienes-somos"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+            >Quiénes somos</a
+          >
+          <a
+            routerLink="/catalogo"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenu()"
+            >Catálogo</a
+          >
+          <a routerLink="/recomendaciones" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Recomendaciones</a>
+          <a routerLink="/cocteles" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Cócteles</a>
+          <a routerLink="/ayuda" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Ayuda</a>
+          <a routerLink="/carrito" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">Carrito</a>
         }
       </nav>
 

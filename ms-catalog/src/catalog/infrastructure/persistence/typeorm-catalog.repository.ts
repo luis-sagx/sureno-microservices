@@ -274,6 +274,7 @@ export class TypeOrmCatalogRepository implements CatalogRepository {
       category: product.category ? this.categoryRecord(product.category as Category) : null,
       nombre: product.nombre,
       descripcion: product.descripcion,
+      imagen_url: product.imagen_url,
       volumen_ml: product.volumen_ml,
       grado_alcohol: product.grado_alcohol,
       disponible: product.disponible,

@@ -39,6 +39,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/orders/pages/orders.page').then((module) => module.OrdersPage),
   },
   {
+    path: 'admin/productos',
+    loadComponent: () => import('./features/catalog/pages/admin-products.page').then((module) => module.AdminProductsPage),
+  },
+  {
+    path: 'admin/revisiones',
+    loadComponent: () => import('./features/auth/pages/admin-reviews.page').then((module) => module.AdminReviewsPage),
+  },
+  {
     path: 'admin/contenido',
     loadComponent: () => import('./features/content-admin/pages/content-admin.page').then((module) => module.ContentAdminPage),
   },

@@ -1,0 +1,82 @@
+<section class="mx-auto w-[calc(100%-2rem)] max-w-[1280px] py-[clamp(2.5rem,6vw,5rem)]">
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-[var(--line)] pb-7">
+    <div class="max-w-[720px]">
+      <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Administración · cuentas comerciales</p>
+      <h1 class="m-0 font-[family-name:var(--font-display)] text-[clamp(2.4rem,5vw,4rem)] leading-[0.98]">Solicitudes B2B</h1>
+      <p class="mb-0 mt-4 max-w-[62ch] leading-7 text-[var(--muted)]">Revisa la documentación comercial y decide qué negocios pueden comprar como clientes mayoristas. Las cuentas B2C no requieren aprobación administrativa.</p>
+    </div>
+    @if (isAdmin() && !auth.restoring()) {
+      <button type="button" class="inline-flex min-h-11 items-center gap-2 border border-[var(--line-strong)] px-4 text-sm font-semibold transition-colors hover:border-[var(--gold)] disabled:opacity-50" [disabled]="loading()" (click)="load()">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.9-2L20 12M4 12l2.5 5a7 7 0 0 0 11.9-2"/></svg>
+        {{ loading() ? 'Actualizando…' : 'Actualizar solicitudes' }}
+      </button>
+    }
+  </div>
+
+  @if (auth.restoring()) {
+    <p class="text-[var(--muted)]" role="status">Verificando sesión…</p>
+  } @else if (!isAdmin()) {
+    <div class="max-w-xl border border-[var(--line)] bg-[var(--surface)] p-7">
+      <p class="m-0 text-[var(--muted)]">Esta sección requiere una cuenta administradora.</p>
+      <a routerLink="/login" class="mt-5 inline-flex min-h-11 items-center border border-[var(--gold)] bg-[var(--gold)] px-5 font-bold text-[#23180d] no-underline">Iniciar sesión</a>
+    </div>
+  } @else {
+    <div class="mb-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div class="flex items-center gap-4 border border-[var(--line)] bg-[var(--surface)] p-5">
+        <span class="grid h-12 w-12 shrink-0 place-items-center bg-[var(--background)] text-[var(--gold)]" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M8 9h1m6 0h1m-8 3h1m6 0h1"/></svg>
+        </span>
+        <div><p class="m-0 text-sm text-[var(--muted)]">Pendientes por revisar</p><p class="mb-0 mt-1 text-2xl font-bold tabular-nums">{{ businesses().length }}</p></div>
+      </div>
+      <p class="m-0 max-w-[32ch] text-sm leading-6 text-[var(--muted)]">La aprobación se limita a solicitudes de empresas y comercios.</p>
+    </div>
+
+    @if (error()) { <p class="mb-5 border-l-2 border-[var(--error)] bg-[var(--surface)] p-4 text-sm text-[var(--error)]" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="mb-5 border-l-2 border-[var(--gold)] bg-[var(--surface)] p-4 text-sm" role="status">{{ notice() }}</p> }
+    @if (loading()) {
+      <div class="grid gap-4" role="status" aria-label="Cargando solicitudes"><span class="h-36 animate-pulse border border-[var(--line)] bg-[var(--surface)]"></span><span class="h-36 animate-pulse border border-[var(--line)] bg-[var(--surface)]"></span></div>
+    } @else if (!businesses().length) {
+      <div class="grid min-h-64 justify-items-center content-center border border-dashed border-[var(--line-strong)] px-6 py-10 text-center">
+        <span class="grid h-14 w-14 place-items-center rounded-full border border-[var(--line)] text-[var(--gold)]" aria-hidden="true"><svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m5 12 4 4L19 6"/></svg></span>
+        <h2 class="mb-0 mt-4 text-xl font-bold">Todo al día</h2>
+        <p class="mb-0 mt-2 max-w-[48ch] text-sm leading-6 text-[var(--muted)]">No hay solicitudes B2B pendientes. Las nuevas aparecerán aquí para su revisión.</p>
+      </div>
+    } @else {
+      <div class="grid gap-5">
+        @for (account of businesses(); track account.business_account_id) {
+          <article class="grid min-w-0 gap-6 border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)] xl:gap-10">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex min-h-7 items-center border border-[var(--gold)]/50 px-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--gold)]">Solicitud B2B</span>
+                <span class="text-sm text-[var(--muted)]">{{ account.username }}</span>
+              </div>
+              <h2 class="mb-0 mt-3 break-words font-[family-name:var(--font-display)] text-2xl sm:text-3xl">{{ account.razon_social }}</h2>
+              <dl class="mt-5 grid min-w-0 gap-x-8 gap-y-4 sm:grid-cols-2">
+                <div class="min-w-0 border-t border-[var(--line)] pt-3"><dt class="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">RUC</dt><dd class="mb-0 mt-1 break-all text-sm">{{ account.ruc }}</dd></div>
+                <div class="min-w-0 border-t border-[var(--line)] pt-3"><dt class="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Nombre comercial</dt><dd class="mb-0 mt-1 break-words text-sm">{{ account.nombre_comercial || 'No registrado' }}</dd></div>
+                <div class="min-w-0 border-t border-[var(--line)] pt-3 sm:col-span-2"><dt class="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Dirección del negocio</dt><dd class="mb-0 mt-1 break-words text-sm">{{ account.direccion_negocio }}</dd></div>
+                <div class="min-w-0 border-t border-[var(--line)] pt-3"><dt class="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">Fecha de solicitud</dt><dd class="mb-0 mt-1 text-sm">{{ account.solicitada_en | date:'medium' }}</dd></div>
+              </dl>
+            </div>
+            <div class="grid min-w-0 content-start gap-4 border-t border-[var(--line)] pt-5 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
+              <p class="m-0 text-sm leading-6 text-[var(--muted)]">Confirma los datos del negocio antes de aprobar. Si rechazas la solicitud, indica el motivo para que pueda corregirse.</p>
+              <label class="grid gap-2 text-sm font-semibold" [for]="'reason-' + account.business_account_id">Motivo de rechazo <span class="font-normal text-[var(--muted)]">Obligatorio solo al rechazar</span>
+                <textarea [id]="'reason-' + account.business_account_id" [name]="'reason-' + account.business_account_id" [value]="rejectionReasons()[account.business_account_id] || ''" (input)="setRejectionReason(account.business_account_id, $any($event.target).value)" maxlength="2000" rows="3" class="w-full min-w-0 border border-[var(--line-strong)] bg-[var(--background)] p-3 font-normal outline-none focus:border-[var(--gold)]"></textarea>
+              </label>
+              <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                <button type="button" [attr.data-approve-business]="account.business_account_id" [disabled]="busyId() === account.business_account_id" (click)="reviewBusiness(account, 'APPROVED')" class="inline-flex min-h-11 items-center justify-center gap-2 border border-[var(--gold)] bg-[var(--gold)] px-4 text-sm font-bold text-[#23180d] transition-transform active:scale-[0.98] disabled:opacity-50">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>
+                  Aprobar cuenta
+                </button>
+                <button type="button" [attr.data-reject-business]="account.business_account_id" [disabled]="busyId() === account.business_account_id" (click)="reviewBusiness(account, 'REJECTED')" class="inline-flex min-h-11 items-center justify-center gap-2 border border-[var(--line-strong)] px-4 text-sm font-semibold transition-colors hover:border-[var(--error)] hover:text-[var(--error)] active:scale-[0.98] disabled:opacity-50">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                  Rechazar solicitud
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

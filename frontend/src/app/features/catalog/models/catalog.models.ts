@@ -18,6 +18,7 @@ export interface Product {
   categoria: Category;
   nombre: string;
   descripcion: string | null;
+  imagen_url?: string | null;
   volumen_ml: number | null;
   grado_alcohol?: number | null;
   disponible: boolean;
@@ -30,6 +31,22 @@ export interface ProductPage {
   total: number;
   page: number;
   page_size: number;
+}
+
+export interface CreateProductInput {
+  category_id: string;
+  nombre: string;
+  descripcion: string | null;
+  imagen_url: string | null;
+  volumen_ml: number | null;
+  grado_alcohol: number | null;
+  disponible: boolean;
+  activo: boolean;
+  presentaciones: Array<{
+    tipo: 'UNIDAD' | 'CAJA';
+    unidades_por_presentacion: number;
+    activo: boolean;
+  }>;
 }
 
 export interface CatalogQuery {

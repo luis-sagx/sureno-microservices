@@ -118,6 +118,7 @@ export class CatalogService {
       categoria: product.category ? this.categoryResponse(product.category) : undefined,
       nombre: product.nombre,
       descripcion: product.descripcion,
+      imagen_url: product.imagen_url,
       volumen_ml: product.volumen_ml,
       grado_alcohol: product.grado_alcohol,
       disponible: product.disponible,

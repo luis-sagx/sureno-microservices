@@ -20,6 +20,9 @@ export class Product {
   @Column({ type: 'text', nullable: true })
   descripcion!: string | null;
 
+  @Column({ type: 'varchar', length: 2048, nullable: true, name: 'imagen_url' })
+  imagen_url!: string | null;
+
   @Column({ type: 'integer', nullable: true, name: 'volumen_ml' })
   volumen_ml!: number | null;
 

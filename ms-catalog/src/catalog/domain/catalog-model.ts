@@ -18,6 +18,7 @@ export interface ProductRecord {
   category: CategoryRecord | null;
   nombre: string;
   descripcion: string | null;
+  imagen_url: string | null;
   volumen_ml: number | null;
   grado_alcohol: number | null;
   disponible: boolean;
@@ -47,6 +48,7 @@ export interface ProductInput {
   category_id?: unknown;
   nombre?: unknown;
   descripcion?: unknown;
+  imagen_url?: unknown;
   volumen_ml?: unknown;
   grado_alcohol?: unknown;
   disponible?: unknown;
@@ -63,6 +65,7 @@ export interface PresentationInput {
 export interface ProductFields {
   nombre?: string;
   descripcion?: string | null;
+  imagen_url?: string | null;
   volumen_ml?: number | null;
   grado_alcohol?: number | null;
   disponible?: boolean;

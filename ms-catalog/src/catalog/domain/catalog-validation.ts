@@ -27,6 +27,23 @@ export function optionalText(value: unknown, field: string): string | null {
   return value.trim() || null;
 }
 
+export function optionalImageUrl(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string' || value.length > 2048) {
+    throw new CatalogError('bad_request', 'imagen_url debe ser una dirección web de hasta 2048 caracteres.');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(value.trim());
+  } catch {
+    throw new CatalogError('bad_request', 'imagen_url debe ser una dirección web válida.');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new CatalogError('bad_request', 'imagen_url solo admite direcciones HTTP o HTTPS.');
+  }
+  return parsed.toString();
+}
+
 export function positiveInteger(value: unknown, field: string): number {
   if (!Number.isInteger(value) || (value as number) < 1) {
     throw new CatalogError('bad_request', `${field} debe ser un entero positivo.`);
@@ -79,6 +96,9 @@ export function productFields(input: ProductInput, partial = false): ProductFiel
   }
   if (!partial || input.descripcion !== undefined) {
     result.descripcion = optionalText(input.descripcion, 'descripcion');
+  }
+  if (!partial || input.imagen_url !== undefined) {
+    result.imagen_url = optionalImageUrl(input.imagen_url);
   }
   if (!partial || input.volumen_ml !== undefined) {
     result.volumen_ml = positiveIntegerOrNull(input.volumen_ml, 'volumen_ml');

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CatalogQuery, Category, Product, ProductPage } from '../models/catalog.models';
+import { CatalogQuery, Category, CreateProductInput, Product, ProductPage } from '../models/catalog.models';
 
 const CATALOG_API = '/api/catalog';
 
@@ -23,5 +23,9 @@ export class CatalogApiService {
 
   product(id: string): Observable<Product> {
     return this.http.get<Product>(`${CATALOG_API}/products/${encodeURIComponent(id)}`);
+  }
+
+  createProduct(input: CreateProductInput): Observable<Product> {
+    return this.http.post<Product>(`${CATALOG_API}/products`, input, { withCredentials: true });
   }
 }

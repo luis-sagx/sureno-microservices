@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { CatalogService } from './catalog.service.js';
 import { CatalogAdminGuard } from '../auth/catalog-admin.guard.js';
 
@@ -87,6 +88,7 @@ describe('CatalogService application boundary', () => {
       category: { id: categoryId, nombre: 'Licores', descripcion: null, activo: true },
       nombre: 'Ron Sureño',
       descripcion: null,
+      imagen_url: 'https://images.example.test/ron-sureno.webp',
       volumen_ml: 700,
       grado_alcohol: 30,
       disponible: true,
@@ -108,6 +110,7 @@ describe('CatalogService application boundary', () => {
         category_id: categoryId,
         nombre: ' Ron Sureño ',
         descripcion: '',
+        imagen_url: 'https://images.example.test/ron-sureno.webp',
         volumen_ml: 700,
         grado_alcohol: 30,
         presentaciones: [{ tipo: 'UNIDAD', unidades_por_presentacion: 1 }],
@@ -121,6 +124,7 @@ describe('CatalogService application boundary', () => {
       fields: {
         nombre: 'Ron Sureño',
         descripcion: null,
+        imagen_url: 'https://images.example.test/ron-sureno.webp',
         volumen_ml: 700,
         grado_alcohol: 30,
         disponible: true,
@@ -134,6 +138,7 @@ describe('CatalogService application boundary', () => {
       categoria: product.category,
       nombre: product.nombre,
       descripcion: product.descripcion,
+      imagen_url: product.imagen_url,
       volumen_ml: product.volumen_ml,
       grado_alcohol: product.grado_alcohol,
       disponible: product.disponible,
@@ -158,6 +163,26 @@ describe('CatalogService application boundary', () => {
     }
 
     expect(caught).toMatchObject({ name: 'CatalogError', code: 'bad_request' });
+  });
+
+  it('rejects product image locations that are not secure web URLs', async () => {
+    const createProduct = vi.fn();
+    const catalog = new CatalogService({ createProduct } as never);
+    let caught: unknown;
+
+    try {
+      await catalog.createProduct({
+        category_id: '0d0a8c5a-1b7a-4b83-bba0-ef14df1a6a63',
+        nombre: 'Ron Sureño',
+        imagen_url: 'javascript:alert(1)',
+        presentaciones: [{ tipo: 'UNIDAD', unidades_por_presentacion: 1 }],
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toMatchObject({ name: 'CatalogError', code: 'bad_request' });
+    expect(createProduct).not.toHaveBeenCalled();
   });
 
   it('delegates availability changes with the authenticated actor', async () => {

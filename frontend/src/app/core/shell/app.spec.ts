@@ -58,6 +58,22 @@ describe('App', () => {
     expect(links).not.toContain('/pedidos');
   });
 
+  it('shows a management-focused navigation for administrators', async () => {
+    currentUser.set({ userId: 'admin-1', username: 'admin_demo', roles: ['ADMIN'] });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const nav = (fixture.nativeElement as HTMLElement).querySelector('nav')!;
+    const links = [...nav.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+    expect(links).toContain('/pedidos');
+    expect(links).toContain('/admin/productos');
+    expect(links).toContain('/admin/revisiones');
+    expect(links).toContain('/admin/contenido');
+    expect(links).not.toContain('/catalogo');
+    expect(links).not.toContain('/carrito');
+  });
+
   it('shows orders and sign out in the user menu and signs out when selected', async () => {
     currentUser.set({ userId: 'user-1', username: 'jefferson', roles: ['CUSTOMER'] });
     const fixture = TestBed.createComponent(App);
